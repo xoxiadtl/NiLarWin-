@@ -86,7 +86,7 @@
 
   <!-- Top Navigation Bar -->
   <header class="bg-slate-900 text-white shadow-sm sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 min-h-[3.5rem] py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
       <!-- Brand & Register Info -->
       <div class="flex items-center gap-2.5 min-w-0">
         <img src="icons/icon-192.png" alt="NiLarWin POS" class="w-9 h-9 rounded-xl object-cover shrink-0 shadow-inner" />
@@ -105,7 +105,7 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/70" aria-label="Primary">
+      <nav class="w-full lg:w-auto order-3 lg:order-2 flex items-center justify-between lg:justify-start bg-slate-800/90 p-1 rounded-xl border border-slate-700/70 overflow-x-auto" aria-label="Primary">
         <button data-nav="register" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-emerald-500 text-white shadow-sm">
           <i data-lucide="scan-barcode" class="w-4 h-4"></i>
           <span>Register</span>
@@ -126,7 +126,7 @@
       </nav>
 
       <!-- Utility Controls -->
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div class="order-2 lg:order-3 flex items-center gap-1.5 shrink-0">
         <span id="network-status-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-emerald-300">
           <span id="network-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="network-status-text">Online</span>
@@ -3162,6 +3162,27 @@
       }
 
       // Product Add/Edit Modal
+      function updateProdPackCartonPlaceholders() {
+        const basePrice = parseFloat(document.getElementById('prod-price-input').value);
+        const pSize = parseInt(document.getElementById('prod-pack-size-input').value, 10);
+        const cSize = parseInt(document.getElementById('prod-carton-size-input').value, 10);
+        const pPriceEl = document.getElementById('prod-pack-price-input');
+        const cPriceEl = document.getElementById('prod-carton-price-input');
+        pPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(pSize) && pSize > 0)
+          ? `Auto (${Math.round(basePrice * pSize).toLocaleString('en-US')})`
+          : 'Auto';
+        cPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(cSize) && cSize > 0)
+          ? `Auto (${Math.round(basePrice * cSize).toLocaleString('en-US')})`
+          : 'Auto';
+      }
+
+function updateProdBarcodePreview() {
+        const box = document.getElementById('prod-barcode-preview');
+        if (!box) return;
+        const val = document.getElementById('prod-barcode-input').value.trim() || '1001';
+        box.innerHTML = renderCode128Svg(val, 26, 1.2);
+      }
+
       function openProductModal(productId = null, prefill = null) {
         const title = document.getElementById('product-modal-title');
         const idInput = document.getElementById('prod-id-input');
@@ -4969,19 +4990,7 @@
           if (!btn) return;
           document.getElementById('prod-emoji-input').value = btn.dataset.emojiPick;
         });
-        function updateProdPackCartonPlaceholders() {
-          const basePrice = parseFloat(document.getElementById('prod-price-input').value);
-          const pSize = parseInt(document.getElementById('prod-pack-size-input').value, 10);
-          const cSize = parseInt(document.getElementById('prod-carton-size-input').value, 10);
-          const pPriceEl = document.getElementById('prod-pack-price-input');
-          const cPriceEl = document.getElementById('prod-carton-price-input');
-          pPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(pSize) && pSize > 0)
-            ? `Auto (${Math.round(basePrice * pSize).toLocaleString('en-US')})`
-            : 'Auto';
-          cPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(cSize) && cSize > 0)
-            ? `Auto (${Math.round(basePrice * cSize).toLocaleString('en-US')})`
-            : 'Auto';
-        }
+
 
         document.getElementById('prod-price-input').addEventListener('input', updateProdPackCartonPlaceholders);
         document.getElementById('prod-pack-size-input').addEventListener('input', updateProdPackCartonPlaceholders);
@@ -5020,12 +5029,7 @@
           updateProdPackCartonPlaceholders();
           document.getElementById('prod-pack-carton-box').classList.toggle('hidden', isWeightedUnit(newUnit));
         });
-        function updateProdBarcodePreview() {
-          const box = document.getElementById('prod-barcode-preview');
-          if (!box) return;
-          const val = document.getElementById('prod-barcode-input').value.trim() || '1001';
-          box.innerHTML = renderCode128Svg(val, 26, 1.2);
-        }
+
         document.getElementById('prod-barcode-input').addEventListener('input', updateProdBarcodePreview);
         document.getElementById('prod-auto-plu-btn').addEventListener('click', () => {
           document.getElementById('prod-barcode-input').value = nextAutoPlu();
