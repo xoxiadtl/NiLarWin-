@@ -86,13 +86,16 @@
 
   <!-- Top Navigation Bar -->
   <header class="bg-slate-900 text-white shadow-sm sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 min-h-[3.5rem] py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
       <!-- Brand & Register Info -->
       <div class="flex items-center gap-2.5 min-w-0">
         <img src="icons/icon-192.png" alt="NiLarWin POS" class="w-9 h-9 rounded-xl object-cover shrink-0 shadow-inner" />
         <div class="leading-tight truncate">
           <div class="font-bold text-sm sm:text-base tracking-tight flex items-center gap-2">
-            <span>NiLarWin POS</span>
+            <button id="edit-store-name-btn" type="button" title="Edit Store Name" class="inline-flex items-center gap-1 hover:text-emerald-300 transition cursor-pointer truncate max-w-[160px] sm:max-w-[220px]">
+              <span id="header-store-name" class="truncate">NiLarWin POS</span>
+              <i data-lucide="pencil" class="w-3 h-3 text-slate-400 shrink-0"></i>
+            </button>
             <div class="hidden sm:flex items-center gap-1">
               <select id="branch-select" aria-label="Select Store Branch" class="bg-slate-800 text-emerald-300 border border-emerald-500/30 rounded-lg px-2 py-0.5 text-[11px] font-medium focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer max-w-[140px] truncate"></select>
               <button id="manage-branches-btn" type="button" title="Add or edit store branches" class="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer">
@@ -105,7 +108,7 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="w-full lg:w-auto order-3 lg:order-2 flex items-center justify-between lg:justify-start bg-slate-800/90 p-1 rounded-xl border border-slate-700/70 overflow-x-auto" aria-label="Primary">
+      <nav class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/70" aria-label="Primary">
         <button data-nav="register" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-emerald-500 text-white shadow-sm">
           <i data-lucide="scan-barcode" class="w-4 h-4"></i>
           <span>Register</span>
@@ -126,7 +129,7 @@
       </nav>
 
       <!-- Utility Controls -->
-      <div class="order-2 lg:order-3 flex items-center gap-1.5 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
         <span id="network-status-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-emerald-300">
           <span id="network-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="network-status-text">Online</span>
@@ -446,8 +449,9 @@
             <span>Low Stock Only</span>
           </button>
           <button id="export-reorder-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition cursor-pointer">
-            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+            <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-emerald-600"></i>
             <span>Reorder List</span>
+            <span id="reorder-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950"></span>
           </button>
           <button id="open-barcode-maker-btn" type="button" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition cursor-pointer">
             <i data-lucide="barcode" class="w-3.5 h-3.5"></i>
@@ -538,7 +542,13 @@
             </h2>
             <p class="text-xs text-slate-500">Add received stock, update unit cost, and track daily purchase spend.</p>
           </div>
-          <div id="restock-low-chips" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div id="restock-low-chips" class="flex flex-wrap items-center gap-1.5"></div>
+            <button id="restock-open-reorder-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer">
+              <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+              <span>Reorder Tasks</span>
+            </button>
+          </div>
         </div>
 
         <form id="restock-form" novalidate class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
@@ -937,16 +947,11 @@
           <div id="prod-barcode-preview" class="mt-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1 flex items-center justify-center min-h-[34px]"></div>
         </div>
         <div>
-          <label for="prod-category-input" class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="prod-category-input" class="block text-xs font-semibold text-slate-600">Category</label>
+            <button id="prod-manage-cats-btn" type="button" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer">+ Edit / Add</button>
+          </div>
           <select id="prod-category-input" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="Produce">Produce</option>
-            <option value="Dairy & Eggs">Dairy &amp; Eggs</option>
-            <option value="Bakery">Bakery</option>
-            <option value="Meat & Seafood">Meat &amp; Seafood</option>
-            <option value="Pantry">Pantry</option>
-            <option value="Beverages">Beverages</option>
-            <option value="Snacks">Snacks</option>
-            <option value="Other">Other</option>
           </select>
         </div>
       </div>
@@ -1031,8 +1036,18 @@
         <!-- Rendered by JS -->
       </div>
 
+      <div class="px-4 py-2 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs">
+        <label class="inline-flex items-center gap-2 text-slate-600 font-medium cursor-pointer select-none">
+          <input id="receipt-auto-jpg-toggle" type="checkbox" class="w-3.5 h-3.5 accent-emerald-600 rounded cursor-pointer" />
+          <span>Auto-save JPG after sale</span>
+        </label>
+      </div>
       <div class="p-3.5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center gap-2">
-        <button id="receipt-pdf-btn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+        <button id="receipt-jpg-btn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="image-down" class="w-3.5 h-3.5"></i>
+          <span>Save JPG</span>
+        </button>
+        <button id="receipt-pdf-btn" type="button" class="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
           <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
           <span>Save PDF</span>
         </button>
@@ -1049,6 +1064,87 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== REORDER TASK BOX MODAL ==================== -->
+  <div id="reorder-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+            <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-600"></i>
+            <span>Reorder List &amp; Task Box</span>
+          </h3>
+          <p id="reorder-summary-sub" class="text-[11px] text-slate-500">Check off items as you buy or tap +Stock to restock directly</p>
+        </div>
+        <button id="reorder-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <form id="reorder-add-form" novalidate class="flex gap-2">
+          <input id="reorder-add-title" type="text" placeholder="Add reorder task (e.g. Cooking Oil, Sugar)..." class="flex-1 min-w-0 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="reorder-add-qty" type="number" min="1" step="any" value="10" placeholder="Qty" class="w-20 px-2.5 py-2 text-sm font-semibold text-center bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0">+ Add</button>
+        </form>
+
+        <div id="reorder-task-list" class="space-y-2"></div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="reorder-sync-low-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold cursor-pointer">Pull Low Stock</button>
+          <button id="reorder-clear-done-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold cursor-pointer">Clear Done</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="reorder-copy-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Copy</button>
+          <button id="reorder-download-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Save .txt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CATEGORY MANAGER MODAL ==================== -->
+  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+          <i data-lucide="tags" class="w-4 h-4 text-emerald-600"></i>
+          <span>Edit &amp; Add Categories</span>
+        </h3>
+        <button id="category-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto">
+        <form id="cat-add-form" novalidate class="flex gap-2">
+          <input id="cat-add-input" type="text" maxlength="40" placeholder="New category (e.g. Frozen, Household)" class="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0">+ Add</button>
+        </form>
+        <div id="category-manager-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STORE NAME MODAL ==================== -->
+  <div id="store-name-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <form id="store-name-form" novalidate class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Edit Store Name Header</h3>
+        <button id="store-name-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div>
+        <label for="store-name-input" class="block text-xs font-semibold text-slate-600 mb-1">Store / Shop Name (shown in header &amp; receipts)</label>
+        <input id="store-name-input" type="text" maxlength="50" placeholder="e.g. NiLarWin POS" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="store-name-cancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">Save Name</button>
+      </div>
+    </form>
   </div>
 
   <!-- ==================== CONFIRMATION MODAL ==================== -->
@@ -1188,6 +1284,10 @@
         <label class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 cursor-pointer select-none">
           <span id="dev-autoprint-label" class="text-xs font-medium text-slate-700">Auto-print after completing sale</span>
           <input id="autoprint-toggle" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+        </label>
+        <label class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 cursor-pointer select-none">
+          <span id="dev-autojpg-label" class="text-xs font-medium text-slate-700">Auto-save receipt as JPG after sale</span>
+          <input id="autosave-jpg-toggle" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
         </label>
 
         <button id="test-print-btn" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
@@ -1444,7 +1544,7 @@
         <!-- Live Label Preview -->
         <div class="bg-slate-100 rounded-2xl p-4 flex items-center justify-center">
           <div id="bm-preview-card" class="bg-white border border-slate-300 rounded-xl px-4 py-3 text-center shadow-xs w-64 space-y-1">
-            <div id="bm-prev-store" class="text-[10px] font-bold tracking-widest uppercase text-slate-500">NILARWIN GROCERY</div>
+            <div id="bm-prev-store" class="text-[10px] font-bold tracking-widest uppercase text-slate-500">${escapeHtml(getStoreUpper())}</div>
             <div id="bm-prev-name" class="text-xs font-bold text-slate-900 truncate">Item Name</div>
             <div id="bm-prev-svg" class="flex justify-center py-1"></div>
             <div id="bm-prev-code" class="text-[11px] font-mono font-bold tracking-widest text-slate-700">1001</div>
@@ -1702,7 +1802,7 @@
           ctx.fillStyle = '#64748b';
           ctx.font = 'bold 14px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('NILARWIN GROCERY', 240, y);
+          ctx.fillText(getStoreUpper(), 240, y);
           y += 26;
         } else {
           y += 10;
@@ -1774,10 +1874,13 @@
         { id: 'p21', name: 'Dark Chocolate Bar', nameMy: 'ချောကလက်', barcode: '7002', category: 'Snacks', price: 7200, unit: 'each', stock: 25, emoji: '🍫' }
       ];
 
-      const CATEGORIES = ['All', 'Produce', 'Dairy & Eggs', 'Bakery', 'Meat & Seafood', 'Pantry', 'Beverages', 'Snacks', 'Other'];
+      const DEFAULT_CATEGORIES = ['Produce', 'Dairy & Eggs', 'Bakery', 'Meat & Seafood', 'Pantry', 'Beverages', 'Snacks', 'Other'];
 
       let state = {
+        storeName: 'NiLarWin POS',
+        autoSaveJpg: false,
         view: 'register',
+        categories: [...DEFAULT_CATEGORIES],
         category: 'All',
         search: '',
         invSearch: '',
@@ -1799,6 +1902,7 @@
         mobileQrLabel: 'KBZPay / WavePay',
         ownerPin: '',
         notes: [],
+        reorderTasks: [],
         restocks: [],
         expenses: [],
         restockRange: 'today',
@@ -2139,8 +2243,10 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.products)) {
             state = { ...state, ...parsed };
+            state.reorderTasks = Array.isArray(state.reorderTasks) ? state.reorderTasks : [];
             state.restocks = Array.isArray(state.restocks) ? state.restocks : [];
             state.expenses = Array.isArray(state.expenses) ? state.expenses : [];
+            state.categories = Array.isArray(state.categories) && state.categories.length > 0 ? state.categories : [...DEFAULT_CATEGORIES];
             state.products.forEach(p => {
               if (!p.nameMy) {
                 const def = DEFAULT_PRODUCTS.find(d => d.id === p.id);
@@ -2156,6 +2262,8 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            storeName: state.storeName,
+            autoSaveJpg: state.autoSaveJpg,
             soundEnabled: state.soundEnabled,
             branches: state.branches,
             activeBranchId: state.activeBranchId,
@@ -2168,7 +2276,9 @@
             mobileQrImage: state.mobileQrImage,
             mobileQrLabel: state.mobileQrLabel,
             ownerPin: state.ownerPin,
+            categories: state.categories,
             notes: state.notes,
+            reorderTasks: state.reorderTasks,
             restocks: state.restocks,
             expenses: state.expenses,
             sales: state.sales
@@ -2817,10 +2927,166 @@
         if (state.hardware && state.hardware.autoPrint) {
           printReceiptWithConfiguredDevice(sale);
         }
+        if (state.autoSaveJpg) {
+          downloadReceiptJpg(sale);
+        }
+      }
+
+      function getStoreName() {
+        return (state.storeName || 'NiLarWin POS').trim() || 'NiLarWin POS';
+      }
+
+      function getStoreUpper() {
+        return getStoreName().toUpperCase();
       }
 
       function getActiveBranch() {
         return state.branches.find(b => b.id === state.activeBranchId) || state.branches[0] || DEFAULT_BRANCHES[0];
+      }
+
+      // Offline High-Resolution JPG Receipt Export
+      function downloadReceiptJpg(sale) {
+        if (!sale) return;
+        const canvas = document.createElement('canvas');
+        const scale = 2;
+        const width = 420;
+        const pad = 24;
+        const maxTextW = width - pad * 2;
+        const dt = new Date(sale.timestamp);
+
+        const tmpCtx = canvas.getContext('2d');
+        tmpCtx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+        const wrapText = (txt, maxW) => {
+          const words = String(txt || '').split(' ');
+          const lines = [];
+          let cur = '';
+          words.forEach(w => {
+            const test = cur ? cur + ' ' + w : w;
+            if (tmpCtx.measureText(test).width > maxW && cur) {
+              lines.push(cur);
+              cur = w;
+            } else {
+              cur = test;
+            }
+          });
+          if (cur) lines.push(cur);
+          return lines.length ? lines : [''];
+        };
+
+        let estH = 220;
+        const preparedItems = sale.items.map(it => {
+          const itemName = state.lang === 'my' ? (it.nameMy || it.name) : it.name;
+          const nameLines = wrapText(itemName, maxTextW - 95);
+          estH += nameLines.length * 18 + 20;
+          return { it, nameLines };
+        });
+        estH += 130;
+
+        canvas.width = width * scale;
+        canvas.height = estH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        // Solid white background for JPG
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, estH);
+
+        let y = 32;
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+        ctx.fillText(getStoreUpper(), width / 2, y);
+        y += 18;
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        ctx.fillText(sale.branchName || 'Main Branch', width / 2, y);
+        y += 16;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui, -apple-system, sans-serif';
+        ctx.fillText((sale.branchAddress || '124 Market St') + ' • ' + (sale.branchRegister || 'Register #1'), width / 2, y);
+        y += 16;
+        ctx.fillText(`Order #${sale.orderNumber} • ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, width / 2, y);
+        y += 14;
+
+        if (sale.status === 'Refunded') {
+          ctx.fillStyle = '#be123c';
+          ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
+          ctx.fillText('*** VOIDED / REFUNDED ***', width / 2, y + 6);
+          y += 18;
+        }
+
+        const drawDash = () => {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pad, y);
+          ctx.lineTo(width - pad, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          y += 16;
+        };
+        drawDash();
+
+        preparedItems.forEach(({ it, nameLines }) => {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+          nameLines.forEach((ln, idx) => {
+            ctx.fillText(ln, pad, y);
+            if (idx === 0) {
+              ctx.textAlign = 'right';
+              ctx.fillText(fmtMoney(it.lineTotal), width - pad, y);
+              ctx.textAlign = 'left';
+            }
+            y += 17;
+          });
+          ctx.fillStyle = '#64748b';
+          ctx.font = '11px system-ui, -apple-system, sans-serif';
+          const qtyStr = isWeightedUnit(it.unit)
+            ? `${Number(it.qty.toFixed(3))} ${unitShort(it.unit)} × ${fmtMoney(it.price)}/${unitShort(it.unit)}`
+            : `${it.qty} ${unitShort('each')} × ${fmtMoney(it.price)}`;
+          ctx.fillText(qtyStr, pad, y);
+          y += 18;
+        });
+
+        drawDash();
+        const drawSummaryRow = (label, val, bold = false, color = '#334155') => {
+          ctx.fillStyle = color;
+          ctx.font = (bold ? 'bold 15px ' : '12px ') + 'system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(label, pad, y);
+          ctx.textAlign = 'right';
+          ctx.fillText(val, width - pad, y);
+          y += bold ? 22 : 18;
+        };
+        drawSummaryRow('Subtotal', fmtMoney(sale.subtotal));
+        if (sale.discountAmount > 0) {
+          drawSummaryRow('Discount', '-' + fmtMoney(sale.discountAmount), false, '#047857');
+        }
+        drawSummaryRow('Tax', fmtMoney(sale.taxAmount));
+        y += 2;
+        drawSummaryRow('TOTAL', fmtMoney(sale.total), true, '#0f172a');
+        drawSummaryRow(`Payment (${sale.paymentMethod})`, fmtMoney(sale.cashTendered), false, '#475569');
+        if (sale.paymentMethod === 'Cash') {
+          drawSummaryRow('Change Due', fmtMoney(sale.changeDue), false, '#475569');
+        }
+
+        y += 6;
+        drawDash();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`Thank you for shopping at ${getStoreName()}!`, width / 2, y);
+
+        const slug = getStoreName().replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Store';
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `${slug}_Receipt_${sale.orderNumber}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Saved Receipt #${sale.orderNumber} as JPG`, 'success');
       }
 
       // PDF Export (Mobile & Tablet friendly)
@@ -2839,7 +3105,7 @@
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
-        doc.text('NILARWIN GROCERY', 40, y, { align: 'center' });
+        doc.text(getStoreUpper(), 40, y, { align: 'center' });
         y += 5;
 
         doc.setFont('helvetica', 'normal');
@@ -2913,7 +3179,7 @@
 
         doc.line(5, y, 75, y);
         y += 5;
-        doc.text('Thank you for shopping at NiLarWin!', 40, y, { align: 'center' });
+        doc.text('Thank you for shopping at ${escapeHtml(getStoreName())}!', 40, y, { align: 'center' });
 
         doc.save(`NiLarWin_Receipt_${sale.orderNumber}.pdf`);
         showToast(`Saved NiLarWin_Receipt_${sale.orderNumber}.pdf`, 'success');
@@ -2993,7 +3259,7 @@
       function buildReceiptText(sale) {
         const dt = new Date(sale.timestamp);
         const lines = [
-          '        NILARWIN GROCERY         ',
+          '  ' + getStoreUpper(),
           '     124 Market St, Suite 100    ',
           '---------------------------------',
           `Order #: ${sale.orderNumber}`,
@@ -3073,7 +3339,7 @@
         const container = document.getElementById('receipt-printable');
         container.innerHTML = `
           <div class="text-center border-b border-dashed border-slate-300 pb-3">
-            <div class="font-bold text-sm tracking-wide">NILARWIN GROCERY</div>
+            <div class="font-bold text-sm tracking-wide">${escapeHtml(getStoreUpper())}</div>
             <div class="text-[11px] font-semibold text-slate-700">${escapeHtml(sale.branchName || 'Main Branch')}</div>
             <div class="text-[11px] text-slate-500">${escapeHtml(sale.branchAddress || '124 Market St')} • ${escapeHtml(sale.branchRegister || 'Register #1')}</div>
             <div class="text-[11px] text-slate-500 mt-1">Order #${sale.orderNumber} • ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
@@ -3101,7 +3367,7 @@
             ${sale.paymentMethod === 'Cash' ? `<div class="flex justify-between text-[11px] text-slate-600"><span>Change Due</span><span>${fmtMoney(sale.changeDue)}</span></div>` : ''}
           </div>
           <div class="text-center text-[11px] text-slate-400 pt-2 border-t border-dashed border-slate-300">
-            Thank you for shopping at NiLarWin!
+            Thank you for shopping at ${escapeHtml(getStoreName())}!
           </div>
         `;
 
@@ -3112,6 +3378,8 @@
           refundBtn.classList.add('hidden');
         }
 
+        const rAutoJpg = document.getElementById('receipt-auto-jpg-toggle');
+        if (rAutoJpg) rAutoJpg.checked = !!state.autoSaveJpg;
         document.getElementById('receipt-modal').classList.remove('hidden');
       }
 
@@ -3161,28 +3429,43 @@
         });
       }
 
+      function getCategoriesList() {
+        return ['All', ...(state.categories && state.categories.length ? state.categories : DEFAULT_CATEGORIES)];
+      }
+
+      function populateCategorySelect(selectedVal) {
+        const sel = document.getElementById('prod-category-input');
+        if (!sel) return;
+        const cats = state.categories && state.categories.length ? state.categories : DEFAULT_CATEGORIES;
+        sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml((I18N[state.lang]?.cats?.[c]) || c)}</option>`).join('');
+        if (selectedVal && cats.includes(selectedVal)) {
+          sel.value = selectedVal;
+        } else if (cats.length > 0) {
+          sel.value = cats[0];
+        }
+      }
+
+      function renderCategoryManager() {
+        const listEl = document.getElementById('category-manager-list');
+        if (!listEl) return;
+        const cats = state.categories || [];
+        listEl.innerHTML = cats.map((cat, idx) => {
+          const count = state.products.filter(p => p.category === cat).length;
+          return `
+            <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+              <input type="text" data-cat-edit-input="${idx}" value="${escapeHtml(cat)}" maxlength="40" class="flex-1 min-w-0 px-2.5 py-1.5 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[11px] text-slate-400 shrink-0">${count}</span>
+              <button type="button" data-cat-save="${idx}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0">Save</button>
+              <button type="button" data-cat-del="${idx}" title="Delete category" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
       // Product Add/Edit Modal
-      function updateProdPackCartonPlaceholders() {
-        const basePrice = parseFloat(document.getElementById('prod-price-input').value);
-        const pSize = parseInt(document.getElementById('prod-pack-size-input').value, 10);
-        const cSize = parseInt(document.getElementById('prod-carton-size-input').value, 10);
-        const pPriceEl = document.getElementById('prod-pack-price-input');
-        const cPriceEl = document.getElementById('prod-carton-price-input');
-        pPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(pSize) && pSize > 0)
-          ? `Auto (${Math.round(basePrice * pSize).toLocaleString('en-US')})`
-          : 'Auto';
-        cPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(cSize) && cSize > 0)
-          ? `Auto (${Math.round(basePrice * cSize).toLocaleString('en-US')})`
-          : 'Auto';
-      }
-
-function updateProdBarcodePreview() {
-        const box = document.getElementById('prod-barcode-preview');
-        if (!box) return;
-        const val = document.getElementById('prod-barcode-input').value.trim() || '1001';
-        box.innerHTML = renderCode128Svg(val, 26, 1.2);
-      }
-
       function openProductModal(productId = null, prefill = null) {
         const title = document.getElementById('product-modal-title');
         const idInput = document.getElementById('prod-id-input');
@@ -3211,6 +3494,7 @@ function updateProdBarcodePreview() {
           nameInput.value = prod.name;
           nameMyInput.value = prod.nameMy || '';
           barcodeInput.value = prod.barcode;
+          populateCategorySelect(prod.category);
           categoryInput.value = prod.category;
           priceInput.value = Math.round(prod.price);
           costInput.value = prod.costPrice ? Math.round(prod.costPrice) : '';
@@ -3229,7 +3513,7 @@ function updateProdBarcodePreview() {
           nameInput.value = (prefill && prefill.name) || '';
           nameMyInput.value = '';
           barcodeInput.value = (prefill && prefill.barcode) || nextAutoPlu();
-          categoryInput.value = state.category !== 'All' ? state.category : 'Produce';
+          populateCategorySelect(state.category !== 'All' ? state.category : null);
           priceInput.value = '';
           costInput.value = '';
           unitInput.value = 'each';
@@ -3255,6 +3539,9 @@ function updateProdBarcodePreview() {
 
       // Rendering
       function renderNavigation() {
+        const hdrStore = document.getElementById('header-store-name');
+        if (hdrStore) hdrStore.textContent = getStoreName();
+        document.title = getStoreName() + ' — Offline Grocery & Market Register';
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const active = btn.dataset.nav === state.view;
           btn.className = `nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
@@ -3274,6 +3561,17 @@ function updateProdBarcodePreview() {
           badge.classList.remove('hidden');
         } else {
           badge.classList.add('hidden');
+        }
+        const pendingReorder = (state.reorderTasks || []).filter(t => !t.done).length;
+        const reorderBadgeCount = Math.max(pendingReorder, lowCount);
+        const rBadge = document.getElementById('reorder-badge');
+        if (rBadge) {
+          if (reorderBadgeCount > 0) {
+            rBadge.textContent = String(reorderBadgeCount);
+            rBadge.classList.remove('hidden');
+          } else {
+            rBadge.classList.add('hidden');
+          }
         }
 
         const pinBtn = document.getElementById('owner-pin-btn');
@@ -3306,14 +3604,14 @@ function updateProdBarcodePreview() {
       function renderRegister() {
         // Categories
         const pillsEl = document.getElementById('category-pills');
-        pillsEl.innerHTML = CATEGORIES.map(cat => {
+        pillsEl.innerHTML = getCategoriesList().map(cat => {
           const active = state.category === cat;
           return `<button type="button" data-cat="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
             active
               ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
           }">${escapeHtml((I18N[state.lang]?.cats?.[cat]) || cat)}</button>`;
-        }).join('');
+        }).join('') + `<button id="edit-categories-pill" type="button" title="Edit or Add Categories" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border border-dashed border-emerald-400 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 transition cursor-pointer">+ Categories</button>`;
 
         // Filtered products
         const q = state.search.trim().toLowerCase();
@@ -3564,6 +3862,67 @@ function updateProdBarcodePreview() {
         const changeLabel = document.getElementById('change-due-label');
         changeLabel.textContent = fmtMoney(changeDue);
         changeLabel.className = `font-bold text-sm ${tenderedNum >= totals.total && totals.total > 0 ? 'text-emerald-700' : 'text-slate-400'}`;
+      }
+
+      function syncLowStockToReorderTasks() {
+        state.reorderTasks = state.reorderTasks || [];
+        const lowItems = state.products.filter(p => p.stock <= getLowThreshold(p));
+        let added = 0;
+        lowItems.forEach(p => {
+          const exists = state.reorderTasks.some(t => t.productId === p.id && !t.done);
+          if (!exists) {
+            const suggestedQty = Math.max(1, Math.ceil((getLowThreshold(p) * 2) - p.stock));
+            state.reorderTasks.unshift({
+              id: 'rt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              productId: p.id,
+              title: getProdName(p),
+              targetQty: suggestedQty,
+              unit: p.unit,
+              done: false,
+              createdAt: new Date().toISOString()
+            });
+            added += 1;
+          }
+        });
+        if (added > 0) saveState();
+        return added;
+      }
+
+      function renderReorderModal() {
+        const listEl = document.getElementById('reorder-task-list');
+        if (!listEl) return;
+        const tasks = state.reorderTasks || [];
+        const pending = tasks.filter(t => !t.done).length;
+        const subEl = document.getElementById('reorder-summary-sub');
+        if (subEl) subEl.textContent = `${pending} pending • ${tasks.length - pending} completed`;
+
+        if (tasks.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No reorder tasks yet. Add one above or tap "Pull Low Stock" when items run low.</p>`;
+          return;
+        }
+        listEl.innerHTML = tasks.map(t => {
+          const prod = t.productId ? state.products.find(p => p.id === t.productId) : null;
+          const stockNote = prod ? `Now: ${fmtQty(prod.stock, prod.unit)}` : '';
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${t.done ? 'bg-slate-50 border-slate-200 opacity-65' : 'bg-white border-slate-200'}">
+              <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                <input type="checkbox" data-reorder-toggle="${escapeHtml(t.id)}" ${t.done ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0" />
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-slate-900 truncate ${t.done ? 'line-through text-slate-400' : ''}">${prod ? escapeHtml(prod.emoji || '📦') + ' ' : ''}${escapeHtml(t.title)}</div>
+                  ${stockNote ? `<div class="text-[11px] text-amber-700 font-medium">${escapeHtml(stockNote)}</div>` : ''}
+                </div>
+              </label>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="number" min="0.1" step="any" data-reorder-qty="${escapeHtml(t.id)}" value="${Number(t.targetQty) || 1}" title="Qty to buy" class="w-16 px-2 py-1 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                ${prod && !t.done ? `<button type="button" data-reorder-restock="${escapeHtml(t.id)}" title="Add to stock & mark done" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">+Stock</button>` : ''}
+                <button type="button" data-reorder-del="${escapeHtml(t.id)}" title="Remove task" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        if (window.lucide) window.lucide.createIcons();
       }
 
       function renderInventory() {
@@ -3883,9 +4242,12 @@ function updateProdBarcodePreview() {
                   </div>
                 </div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="font-extrabold text-base ${refunded ? 'line-through text-slate-400' : 'text-slate-900'}">${fmtMoney(s.total)}</div>
-                <div class="text-[11px] text-emerald-600 font-medium">View Receipt →</div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span data-jpg-sale="${s.id}" role="button" tabindex="0" title="Save Receipt as JPG" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 cursor-pointer">JPG</span>
+                <div class="text-right">
+                  <div class="font-extrabold text-base ${refunded ? 'line-through text-slate-400' : 'text-slate-900'}">${fmtMoney(s.total)}</div>
+                  <div class="text-[11px] text-emerald-600 font-medium">View Receipt →</div>
+                </div>
               </div>
             </button>
           `;
@@ -4126,7 +4488,86 @@ function updateProdBarcodePreview() {
         });
 
         // Category pills delegation
+        const openCategoryModal = () => {
+          renderCategoryManager();
+          document.getElementById('category-modal').classList.remove('hidden');
+        };
+        document.getElementById('category-modal-close')?.addEventListener('click', () => {
+          document.getElementById('category-modal').classList.add('hidden');
+        });
+        document.getElementById('prod-manage-cats-btn')?.addEventListener('click', () => {
+          requireOwnerPin(openCategoryModal);
+        });
+        document.getElementById('cat-add-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('cat-add-input');
+          const name = inp.value.trim();
+          if (!name) {
+            showToast('Enter a category name', 'warning');
+            return;
+          }
+          if (state.categories.some(c => c.toLowerCase() === name.toLowerCase())) {
+            showToast('Category already exists', 'warning');
+            return;
+          }
+          state.categories.push(name);
+          inp.value = '';
+          saveState();
+          renderCategoryManager();
+          populateCategorySelect(name);
+          renderAll();
+          showToast(`Added category "${name}"`, 'success');
+        });
+        document.getElementById('category-manager-list')?.addEventListener('click', (e) => {
+          const saveBtn = e.target.closest('[data-cat-save]');
+          if (saveBtn) {
+            const idx = parseInt(saveBtn.dataset.catSave, 10);
+            const inp = document.querySelector(`[data-cat-edit-input="${idx}"]`);
+            const newName = inp ? inp.value.trim() : '';
+            const oldName = state.categories[idx];
+            if (!newName) {
+              showToast('Category name cannot be empty', 'warning');
+              return;
+            }
+            if (newName !== oldName && state.categories.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase())) {
+              showToast('Category already exists', 'warning');
+              return;
+            }
+            state.categories[idx] = newName;
+            state.products.forEach(p => { if (p.category === oldName) p.category = newName; });
+            if (state.category === oldName) state.category = newName;
+            saveState();
+            renderCategoryManager();
+            populateCategorySelect(newName);
+            renderAll();
+            showToast(`Renamed "${oldName}" to "${newName}"`, 'success');
+            return;
+          }
+          const delBtn = e.target.closest('[data-cat-del]');
+          if (delBtn) {
+            if (state.categories.length <= 1) {
+              showToast('Keep at least 1 category', 'warning');
+              return;
+            }
+            const idx = parseInt(delBtn.dataset.catDel, 10);
+            const oldName = state.categories[idx];
+            state.categories.splice(idx, 1);
+            const fallback = state.categories.includes('Other') ? 'Other' : state.categories[0];
+            state.products.forEach(p => { if (p.category === oldName) p.category = fallback; });
+            if (state.category === oldName) state.category = 'All';
+            saveState();
+            renderCategoryManager();
+            populateCategorySelect();
+            renderAll();
+            showToast(`Removed category "${oldName}"`, 'info');
+          }
+        });
+
         document.getElementById('category-pills').addEventListener('click', (e) => {
+          if (e.target.closest('#edit-categories-pill')) {
+            requireOwnerPin(openCategoryModal);
+            return;
+          }
           const btn = e.target.closest('[data-cat]');
           if (!btn) return;
           state.category = btn.dataset.cat;
@@ -4593,32 +5034,142 @@ function updateProdBarcodePreview() {
             showToast(`Restocked +10 for ${prod.name}`, 'success');
           }
         });
-        document.getElementById('export-reorder-btn').addEventListener('click', async () => {
-          const lowItems = state.products.filter(p => p.stock <= getLowThreshold(p));
-          if (lowItems.length === 0) {
-            showToast('No low stock items right now', 'info');
+        const openReorderModal = () => {
+          syncLowStockToReorderTasks();
+          renderReorderModal();
+          document.getElementById('reorder-modal').classList.remove('hidden');
+        };
+        document.getElementById('export-reorder-btn').addEventListener('click', openReorderModal);
+        document.getElementById('restock-open-reorder-btn')?.addEventListener('click', openReorderModal);
+        document.getElementById('reorder-modal-close')?.addEventListener('click', () => {
+          document.getElementById('reorder-modal').classList.add('hidden');
+        });
+        document.getElementById('reorder-add-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('reorder-add-title').value.trim();
+          const qty = parseFloat(document.getElementById('reorder-add-qty').value) || 1;
+          if (!title) {
+            showToast('Enter an item or task name', 'warning');
             return;
           }
-          const lines = [
-            `NiLarWin Reorder List (${new Date().toLocaleDateString()})`,
-            '---------------------------------',
-            ...lowItems.map(p => `- ${getProdName(p)} (${p.barcode}): ${fmtQty(p.stock, p.unit)} left (alert <= ${getLowThreshold(p)})`)
-          ].join('\n');
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(lines);
-              showToast(`Copied ${lowItems.length} low-stock items to clipboard`, 'success');
-              return;
+          state.reorderTasks = state.reorderTasks || [];
+          state.reorderTasks.unshift({
+            id: 'rt_' + Date.now(),
+            productId: null,
+            title,
+            targetQty: qty,
+            unit: 'each',
+            done: false,
+            createdAt: new Date().toISOString()
+          });
+          document.getElementById('reorder-add-title').value = '';
+          saveState();
+          renderReorderModal();
+          renderNavigation();
+        });
+        document.getElementById('reorder-task-list')?.addEventListener('change', (e) => {
+          const chk = e.target.closest('[data-reorder-toggle]');
+          if (chk) {
+            const t = (state.reorderTasks || []).find(x => x.id === chk.dataset.reorderToggle);
+            if (t) {
+              t.done = chk.checked;
+              saveState();
+              renderReorderModal();
+              renderNavigation();
             }
-          } catch (_) {}
-          const blob = new Blob([lines], { type: 'text/plain' });
+            return;
+          }
+          const qtyInp = e.target.closest('[data-reorder-qty]');
+          if (qtyInp) {
+            const t = (state.reorderTasks || []).find(x => x.id === qtyInp.dataset.reorderQty);
+            if (t) {
+              t.targetQty = Math.max(0.1, parseFloat(qtyInp.value) || 1);
+              saveState();
+            }
+          }
+        });
+        document.getElementById('reorder-task-list')?.addEventListener('click', (e) => {
+          const restockBtn = e.target.closest('[data-reorder-restock]');
+          if (restockBtn) {
+            const t = (state.reorderTasks || []).find(x => x.id === restockBtn.dataset.reorderRestock);
+            const prod = t && t.productId ? state.products.find(p => p.id === t.productId) : null;
+            if (t && prod) {
+              const qty = Math.max(0.1, Number(t.targetQty) || 1);
+              prod.stock = Math.round((prod.stock + qty) * 1000) / 1000;
+              const unitCost = prod.costPrice ? Math.round(prod.costPrice) : 0;
+              const br = getActiveBranch();
+              state.restocks = state.restocks || [];
+              state.restocks.unshift({
+                id: 'rs_' + Date.now(),
+                timestamp: new Date().toISOString(),
+                branchId: br.id,
+                branchName: br.name,
+                productId: prod.id,
+                productName: getProdName(prod),
+                emoji: prod.emoji || '📦',
+                unit: prod.unit,
+                qty,
+                unitCost,
+                totalCost: Math.round(qty * unitCost),
+                note: 'From Reorder List'
+              });
+              t.done = true;
+              saveState();
+              renderAll();
+              renderReorderModal();
+              showToast(`Restocked ${getProdName(prod)} (+${fmtQty(qty, prod.unit)})`, 'success');
+            }
+            return;
+          }
+          const delBtn = e.target.closest('[data-reorder-del]');
+          if (delBtn) {
+            state.reorderTasks = (state.reorderTasks || []).filter(x => x.id !== delBtn.dataset.reorderDel);
+            saveState();
+            renderReorderModal();
+            renderNavigation();
+          }
+        });
+        document.getElementById('reorder-sync-low-btn')?.addEventListener('click', () => {
+          const added = syncLowStockToReorderTasks();
+          renderReorderModal();
+          renderNavigation();
+          showToast(added > 0 ? `Added ${added} low-stock item(s)` : 'All low-stock items are already in your list', 'info');
+        });
+        document.getElementById('reorder-clear-done-btn')?.addEventListener('click', () => {
+          state.reorderTasks = (state.reorderTasks || []).filter(t => !t.done);
+          saveState();
+          renderReorderModal();
+          renderNavigation();
+        });
+        const buildReorderText = () => {
+          const tasks = state.reorderTasks || [];
+          return [
+            `${getStoreName()} Reorder List (${new Date().toLocaleDateString()})`,
+            '---------------------------------',
+            ...tasks.map(t => `[${t.done ? 'x' : ' '}] ${t.title} — Qty: ${t.targetQty}${t.unit && t.unit !== 'each' ? ' ' + unitShort(t.unit) : ''}`)
+          ].join('\n');
+        };
+        document.getElementById('reorder-copy-btn')?.addEventListener('click', async () => {
+          const tasks = state.reorderTasks || [];
+          if (tasks.length === 0) { showToast('Reorder list is empty', 'info'); return; }
+          try {
+            await navigator.clipboard.writeText(buildReorderText());
+            showToast(`Copied ${tasks.length} reorder tasks`, 'success');
+          } catch (_) {
+            showToast('Use Save .txt to export list', 'info');
+          }
+        });
+        document.getElementById('reorder-download-btn')?.addEventListener('click', () => {
+          const tasks = state.reorderTasks || [];
+          if (tasks.length === 0) { showToast('Reorder list is empty', 'info'); return; }
+          const blob = new Blob([buildReorderText()], { type: 'text/plain' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `NiLarWin_Reorder_${new Date().toISOString().slice(0, 10)}.txt`;
+          a.download = `Reorder_List_${new Date().toISOString().slice(0, 10)}.txt`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast(`Downloaded reorder list (${lowItems.length} items)`, 'success');
+          showToast(`Saved reorder list (${tasks.length} tasks)`, 'success');
         });
 
         // Barcode Maker & Label Printer Listeners
@@ -4729,7 +5280,7 @@ function updateProdBarcodePreview() {
           const codeClean = encodeCode128B(opts.code).clean;
           const labelsHtml = Array.from({ length: opts.copies }, () => `
             <div style="border:1px dashed #cbd5e1;border-radius:8px;padding:10px;text-align:center;width:190px;display:inline-block;margin:6px;page-break-inside:avoid;">
-              ${opts.showStore ? '<div style="font-size:9px;font-weight:700;letter-spacing:1px;color:#64748b;">NILARWIN GROCERY</div>' : ''}
+              ${opts.showStore ? '<div style="font-size:9px;font-weight:700;letter-spacing:1px;color:#64748b;">${escapeHtml(getStoreUpper())}</div>' : ''}
               <div style="font-size:12px;font-weight:700;color:#0f172a;margin:2px 0;">${escapeHtml(opts.name)}</div>
               <div>${svg}</div>
               <div style="font-size:11px;font-family:monospace;font-weight:700;letter-spacing:2px;color:#334155;">${escapeHtml(codeClean)}</div>
@@ -4990,7 +5541,19 @@ function updateProdBarcodePreview() {
           if (!btn) return;
           document.getElementById('prod-emoji-input').value = btn.dataset.emojiPick;
         });
-
+        function updateProdPackCartonPlaceholders() {
+          const basePrice = parseFloat(document.getElementById('prod-price-input').value);
+          const pSize = parseInt(document.getElementById('prod-pack-size-input').value, 10);
+          const cSize = parseInt(document.getElementById('prod-carton-size-input').value, 10);
+          const pPriceEl = document.getElementById('prod-pack-price-input');
+          const cPriceEl = document.getElementById('prod-carton-price-input');
+          pPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(pSize) && pSize > 0)
+            ? `Auto (${Math.round(basePrice * pSize).toLocaleString('en-US')})`
+            : 'Auto';
+          cPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(cSize) && cSize > 0)
+            ? `Auto (${Math.round(basePrice * cSize).toLocaleString('en-US')})`
+            : 'Auto';
+        }
 
         document.getElementById('prod-price-input').addEventListener('input', updateProdPackCartonPlaceholders);
         document.getElementById('prod-pack-size-input').addEventListener('input', updateProdPackCartonPlaceholders);
@@ -5029,7 +5592,12 @@ function updateProdBarcodePreview() {
           updateProdPackCartonPlaceholders();
           document.getElementById('prod-pack-carton-box').classList.toggle('hidden', isWeightedUnit(newUnit));
         });
-
+        function updateProdBarcodePreview() {
+          const box = document.getElementById('prod-barcode-preview');
+          if (!box) return;
+          const val = document.getElementById('prod-barcode-input').value.trim() || '1001';
+          box.innerHTML = renderCode128Svg(val, 26, 1.2);
+        }
         document.getElementById('prod-barcode-input').addEventListener('input', updateProdBarcodePreview);
         document.getElementById('prod-auto-plu-btn').addEventListener('click', () => {
           document.getElementById('prod-barcode-input').value = nextAutoPlu();
@@ -5281,6 +5849,13 @@ function updateProdBarcodePreview() {
 
         // Sales History delegation
         document.getElementById('sales-list').addEventListener('click', (e) => {
+          const jpgBtn = e.target.closest('[data-jpg-sale]');
+          if (jpgBtn) {
+            e.stopPropagation();
+            const sale = state.sales.find(s => s.id === jpgBtn.dataset.jpgSale);
+            if (sale) downloadReceiptJpg(sale);
+            return;
+          }
           const btn = e.target.closest('[data-open-sale]');
           if (btn) openReceiptModal(btn.dataset.openSale);
         });
@@ -5390,6 +5965,56 @@ function updateProdBarcodePreview() {
 
         // Receipt Modal
         document.getElementById('receipt-close-btn').addEventListener('click', closeReceiptModal);
+        // Editable Store Name Header
+        const openStoreNameModal = () => {
+          document.getElementById('store-name-input').value = getStoreName();
+          document.getElementById('store-name-modal').classList.remove('hidden');
+          document.getElementById('store-name-input').focus();
+        };
+        document.getElementById('edit-store-name-btn')?.addEventListener('click', () => {
+          requireOwnerPin(openStoreNameModal);
+        });
+        const closeStoreNameModal = () => document.getElementById('store-name-modal').classList.add('hidden');
+        document.getElementById('store-name-close')?.addEventListener('click', closeStoreNameModal);
+        document.getElementById('store-name-cancel')?.addEventListener('click', closeStoreNameModal);
+        document.getElementById('store-name-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('store-name-input').value.trim();
+          if (!val) {
+            showToast('Please enter a store name', 'warning');
+            return;
+          }
+          state.storeName = val;
+          saveState();
+          renderAll();
+          closeStoreNameModal();
+          showToast(`Store name updated to ${val}`, 'success');
+        });
+
+        // Auto-save JPG toggles
+        const syncAutoJpgCheckboxes = () => {
+          const el1 = document.getElementById('autosave-jpg-toggle');
+          const el2 = document.getElementById('receipt-auto-jpg-toggle');
+          if (el1) el1.checked = !!state.autoSaveJpg;
+          if (el2) el2.checked = !!state.autoSaveJpg;
+        };
+        document.getElementById('autosave-jpg-toggle')?.addEventListener('change', (e) => {
+          state.autoSaveJpg = e.target.checked;
+          saveState();
+          syncAutoJpgCheckboxes();
+          showToast(state.autoSaveJpg ? 'Auto-save JPG enabled' : 'Auto-save JPG disabled', 'info');
+        });
+        document.getElementById('receipt-auto-jpg-toggle')?.addEventListener('change', (e) => {
+          state.autoSaveJpg = e.target.checked;
+          saveState();
+          syncAutoJpgCheckboxes();
+          showToast(state.autoSaveJpg ? 'Auto-save JPG enabled' : 'Auto-save JPG disabled', 'info');
+        });
+
+        document.getElementById('receipt-jpg-btn')?.addEventListener('click', () => {
+          const sale = state.sales.find(s => s.id === activeReceiptSaleId);
+          if (sale) downloadReceiptJpg(sale);
+        });
         document.getElementById('receipt-pdf-btn').addEventListener('click', () => {
           const sale = state.sales.find(s => s.id === activeReceiptSaleId);
           if (sale) downloadReceiptPdf(sale);
@@ -5427,6 +6052,7 @@ function updateProdBarcodePreview() {
           document.getElementById('printer-mode-select').value = state.hardware.printerMode || 'system';
           document.getElementById('printer-paper-select').value = state.hardware.paperWidth || '58mm';
           document.getElementById('autoprint-toggle').checked = !!state.hardware.autoPrint;
+          const aj = document.getElementById('autosave-jpg-toggle'); if (aj) aj.checked = !!state.autoSaveJpg;
 
           const sBadge = document.getElementById('scanner-status-badge');
           if (sBadge) {
