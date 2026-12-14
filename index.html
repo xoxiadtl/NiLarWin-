@@ -115,6 +115,10 @@
           <span>Inventory</span>
           <span id="low-stock-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950">0</span>
         </button>
+        <button data-nav="restock" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-300 hover:text-white">
+          <i data-lucide="package-plus" class="w-4 h-4"></i>
+          <span>Restock</span>
+        </button>
         <button data-nav="history" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-300 hover:text-white">
           <i data-lucide="receipt" class="w-4 h-4"></i>
           <span>Sales</span>
@@ -502,6 +506,91 @@
     </section>
 
     <!-- ==================== SALES HISTORY VIEW ==================== -->
+    <!-- ==================== DAILY RESTOCK VIEW ==================== -->
+    <section id="view-restock" class="hidden space-y-4">
+      <!-- Restock KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div id="restock-kpi-today-label" class="text-xs font-medium text-slate-500">Today's Restock Spend</div>
+          <div id="restock-kpi-today-spend" class="text-2xl font-extrabold text-amber-600 mt-1">0 MMK</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div id="restock-kpi-entries-label" class="text-xs font-medium text-slate-500">Today's Restock Entries</div>
+          <div id="restock-kpi-today-count" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div id="restock-kpi-low-label" class="text-xs font-medium text-slate-500">Low Stock Needed</div>
+          <div id="restock-kpi-low-count" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div id="restock-kpi-period-label" class="text-xs font-medium text-slate-500">Filtered Period Spend</div>
+          <div id="restock-kpi-period-spend" class="text-2xl font-extrabold text-slate-900 mt-1">0 MMK</div>
+        </div>
+      </div>
+
+      <!-- Quick Daily Restock Form -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 id="restock-form-title" class="font-bold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="package-plus" class="w-4 h-4 text-emerald-600"></i>
+              <span>Log Daily Restock</span>
+            </h2>
+            <p class="text-xs text-slate-500">Add received stock, update unit cost, and track daily purchase spend.</p>
+          </div>
+          <div id="restock-low-chips" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <form id="restock-form" novalidate class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+          <div class="lg:col-span-2">
+            <label for="restock-product-select" class="block text-xs font-semibold text-slate-600 mb-1">Product</label>
+            <select id="restock-product-select" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div>
+            <label for="restock-qty-input" class="block text-xs font-semibold text-slate-600 mb-1">Qty Added</label>
+            <input id="restock-qty-input" type="number" min="0.01" step="any" placeholder="10" value="10" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="restock-cost-input" class="block text-xs font-semibold text-slate-600 mb-1">Unit Cost (MMK)</label>
+            <input id="restock-cost-input" type="number" min="0" step="any" placeholder="0" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="restock-total-input" class="block text-xs font-semibold text-slate-600 mb-1">Total Cost (MMK)</label>
+            <input id="restock-total-input" type="number" min="0" step="any" placeholder="0" class="w-full px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="restock-note-input" class="block text-xs font-semibold text-slate-600 mb-1">Supplier / Note</label>
+            <div class="flex gap-1.5">
+              <input id="restock-note-input" type="text" placeholder="e.g. Morning Market" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold whitespace-nowrap transition cursor-pointer shrink-0">Add Stock</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Daily Restock Log -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">Daily Restock History</h2>
+            <span class="text-xs text-slate-500">Every stock addition and purchase cost recorded</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="restock-range-pills" class="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs">
+              <button type="button" data-restock-range="today" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Today</button>
+              <button type="button" data-restock-range="week" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Week</button>
+              <button type="button" data-restock-range="month" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Month</button>
+              <button type="button" data-restock-range="all" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">All</button>
+            </div>
+            <select id="restock-branch-filter" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="all">All Branches</option>
+            </select>
+          </div>
+        </div>
+        <div id="restock-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
     <section id="view-history" class="hidden space-y-4">
       <!-- KPI Row -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -524,6 +613,79 @@
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
           <div class="text-xs font-medium text-slate-500">Units / Items Sold</div>
           <div id="sales-kpi-items" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Profit & Loss Calculator Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 id="pnl-card-title" class="font-bold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i>
+              <span>Profit &amp; Loss Summary (အရှုံး / အမြတ်)</span>
+            </h2>
+            <p class="text-xs text-slate-500">Calculates Revenue, Cost of Goods Sold, Operating Expenses &amp; Net Profit/Loss</p>
+          </div>
+          <div id="pnl-range-pills" class="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs self-start sm:self-auto">
+            <button type="button" data-pnl-range="today" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Today</button>
+            <button type="button" data-pnl-range="week" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Week</button>
+            <button type="button" data-pnl-range="month" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Month</button>
+            <button type="button" data-pnl-range="all" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">All</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-[11px] font-medium text-slate-500">Sales Revenue</div>
+            <div id="pnl-revenue" class="text-base font-extrabold text-slate-900 mt-0.5">0 MMK</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-[11px] font-medium text-slate-500">Cost of Goods (COGS)</div>
+            <div id="pnl-cogs" class="text-base font-extrabold text-slate-700 mt-0.5">0 MMK</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+            <div class="text-[11px] font-medium text-emerald-700">Gross Profit <span id="pnl-margin" class="font-bold">(0%)</span></div>
+            <div id="pnl-gross-profit" class="text-base font-extrabold text-emerald-700 mt-0.5">0 MMK</div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200/70">
+            <div class="text-[11px] font-medium text-rose-700">Expenses &amp; Loss</div>
+            <div id="pnl-expenses" class="text-base font-extrabold text-rose-700 mt-0.5">0 MMK</div>
+          </div>
+          <div id="pnl-net-box" class="p-3 rounded-xl bg-emerald-50 border border-emerald-300">
+            <div id="pnl-net-label" class="text-[11px] font-bold text-emerald-800 uppercase">Net Profit</div>
+            <div id="pnl-net-profit" class="text-base font-extrabold text-emerald-700 mt-0.5">0 MMK</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70">
+            <div class="text-[11px] font-medium text-amber-800">Restock Spend / Cash Net</div>
+            <div id="pnl-restock-cash" class="text-xs font-bold text-amber-900 mt-1">0 MMK</div>
+          </div>
+        </div>
+
+        <!-- Quick Expense / Loss Form -->
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <form id="expense-form" novalidate class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+            <div class="sm:col-span-5">
+              <label for="expense-title-input" class="block text-[11px] font-semibold text-slate-600 mb-1">Add Expense / Spoilage / Loss (ကုန်ကျစရိတ်)</label>
+              <input id="expense-title-input" type="text" placeholder="e.g. Electricity, Rent, Spoiled Produce, Ice" class="w-full px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="expense-cat-select" class="block text-[11px] font-semibold text-slate-600 mb-1">Category</label>
+              <select id="expense-cat-select" class="w-full px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Operating Expense">Operating Expense</option>
+                <option value="Spoilage & Loss">Spoilage &amp; Loss</option>
+                <option value="Rent & Utilities">Rent &amp; Utilities</option>
+                <option value="Wages & Transport">Wages &amp; Transport</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="expense-amount-input" class="block text-[11px] font-semibold text-slate-600 mb-1">Amount (MMK)</label>
+              <input id="expense-amount-input" type="number" min="1" step="any" placeholder="5000" class="w-full px-3 py-1.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">+ Add Expense</button>
+            </div>
+          </form>
+          <div id="expense-list" class="flex flex-wrap gap-2"></div>
         </div>
       </div>
 
@@ -554,7 +716,7 @@
 
   <!-- ==================== WEIGHTED ITEM MODAL ==================== -->
   <div id="weight-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
           <div id="weight-modal-emoji" class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-2xl">⚖️</div>
@@ -637,7 +799,7 @@
 
   <!-- ==================== PIECE / PACK / CARTON MODAL ==================== -->
   <div id="unit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
           <div id="unit-modal-emoji" class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-2xl">📦</div>
@@ -690,7 +852,7 @@
           </div>
           <div>
             <label for="unit-custom-price-input" class="block text-[11px] font-semibold text-slate-500 mb-1">Price (MMK)</label>
-            <input id="unit-custom-price-input" type="number" min="1" step="50" placeholder="Auto" class="w-full px-3 py-1.5 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="unit-custom-price-input" type="number" min="1" step="any" placeholder="Auto" class="w-full px-3 py-1.5 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
         </div>
       </div>
@@ -721,7 +883,7 @@
 
   <!-- ==================== PRODUCT ADD/EDIT MODAL ==================== -->
   <div id="product-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <form id="product-form" class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+    <form id="product-form" novalidate class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="product-modal-title" class="font-bold text-lg text-slate-900">Add New Product</h3>
         <button id="product-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1">
@@ -792,11 +954,11 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div>
           <label for="prod-price-input" class="block text-xs font-semibold text-slate-600 mb-1">Sell Price (MMK)</label>
-          <input id="prod-price-input" type="number" min="1" step="50" required placeholder="3500" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="prod-price-input" type="number" min="1" step="any" required placeholder="3500" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label for="prod-cost-input" class="block text-xs font-semibold text-slate-600 mb-1">Cost (Optional)</label>
-          <input id="prod-cost-input" type="number" min="0" step="50" placeholder="2800" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="prod-cost-input" type="number" min="0" step="any" placeholder="2800" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label for="prod-unit-input" class="block text-xs font-semibold text-slate-600 mb-1">Sell By</label>
@@ -831,7 +993,7 @@
           </div>
           <div>
             <label for="prod-pack-price-input" class="block text-[11px] text-slate-500 mb-0.5">Pack Price (MMK)</label>
-            <input id="prod-pack-price-input" type="number" min="1" step="50" placeholder="Auto" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="prod-pack-price-input" type="number" min="1" step="any" placeholder="Auto" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
             <label for="prod-carton-size-input" class="block text-[11px] text-slate-500 mb-0.5">Pcs / Carton (ဖာ)</label>
@@ -839,7 +1001,7 @@
           </div>
           <div>
             <label for="prod-carton-price-input" class="block text-[11px] text-slate-500 mb-0.5">Carton Price (MMK)</label>
-            <input id="prod-carton-price-input" type="number" min="1" step="50" placeholder="Auto" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="prod-carton-price-input" type="number" min="1" step="any" placeholder="Auto" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
         </div>
       </div>
@@ -1080,7 +1242,7 @@
 
   <!-- ==================== CUSTOM ITEM MODAL ==================== -->
   <div id="custom-item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <form id="custom-item-form" class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+    <form id="custom-item-form" novalidate class="bg-white rounded-2xl shadow-xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base text-slate-900">Quick Custom Item</h3>
         <button id="custom-item-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
@@ -1094,7 +1256,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label for="custom-item-price" class="block text-xs font-semibold text-slate-600 mb-1">Price (MMK)</label>
-          <input id="custom-item-price" type="number" min="1" step="50" required placeholder="1000" class="w-full px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="custom-item-price" type="number" min="1" step="any" required placeholder="1000" class="w-full px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label for="custom-item-qty" class="block text-xs font-semibold text-slate-600 mb-1">Quantity</label>
@@ -1637,6 +1799,10 @@
         mobileQrLabel: 'KBZPay / WavePay',
         ownerPin: '',
         notes: [],
+        restocks: [],
+        expenses: [],
+        restockRange: 'today',
+        pnlRange: 'today',
         invLowOnly: false,
         lang: 'en',
         hardware: {
@@ -1659,6 +1825,7 @@
         en: {
           navRegister: 'Register',
           navInventory: 'Inventory',
+          navRestock: 'Restock',
           navSales: 'Sales',
           branchesBtn: 'Branches',
           allBranches: 'All Branches',
@@ -1739,6 +1906,7 @@
         my: {
           navRegister: 'ငွေရှင်းကောင်တာ',
           navInventory: 'ကုန်ပစ္စည်းစာရင်း',
+          navRestock: 'ပစ္စည်းဖြည့်',
           navSales: 'အရောင်းမှတ်တမ်း',
           branchesBtn: 'ဆိုင်ခွဲများ',
           allBranches: 'ဆိုင်ခွဲအားလုံး',
@@ -1846,6 +2014,7 @@
 
         setText('[data-nav="register"] span', dict.navRegister);
         setText('[data-nav="inventory"] span', dict.navInventory);
+        setText('[data-nav="restock"] span', dict.navRestock);
         setText('[data-nav="history"] span', dict.navSales);
         setText('#manage-branches-btn-mobile', dict.branchesBtn);
 
@@ -1970,6 +2139,8 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.products)) {
             state = { ...state, ...parsed };
+            state.restocks = Array.isArray(state.restocks) ? state.restocks : [];
+            state.expenses = Array.isArray(state.expenses) ? state.expenses : [];
             state.products.forEach(p => {
               if (!p.nameMy) {
                 const def = DEFAULT_PRODUCTS.find(d => d.id === p.id);
@@ -1998,6 +2169,8 @@
             mobileQrLabel: state.mobileQrLabel,
             ownerPin: state.ownerPin,
             notes: state.notes,
+            restocks: state.restocks,
+            expenses: state.expenses,
             sales: state.sales
           }));
         } catch (_) {
@@ -3070,6 +3243,7 @@
 
         document.getElementById('view-register').classList.toggle('hidden', state.view !== 'register');
         document.getElementById('view-inventory').classList.toggle('hidden', state.view !== 'inventory');
+        document.getElementById('view-restock')?.classList.toggle('hidden', state.view !== 'restock');
         document.getElementById('view-history').classList.toggle('hidden', state.view !== 'history');
 
         const lowCount = state.products.filter(p => p.stock <= getLowThreshold(p)).length;
@@ -3460,6 +3634,121 @@
         }).join('');
       }
 
+      function isTimestampInRange(ts, range) {
+        if (!range || range === 'all') return true;
+        const dt = new Date(ts);
+        const now = new Date();
+        const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        if (range === 'today') return dt.getTime() >= startToday;
+        if (range === 'week') return dt.getTime() >= (startToday - 6 * 86400000);
+        if (range === 'month') return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+        return true;
+      }
+
+      function renderRestock() {
+        const branchFilterEl = document.getElementById('restock-branch-filter');
+        if (branchFilterEl) {
+          branchFilterEl.innerHTML = `<option value="all">All Branches</option>` + state.branches.map(b =>
+            `<option value="${escapeHtml(b.id)}" ${state.salesBranchFilter === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
+          ).join('');
+        }
+
+        const prodSelect = document.getElementById('restock-product-select');
+        if (prodSelect) {
+          const prevVal = prodSelect.value;
+          if (state.products.length === 0) {
+            prodSelect.innerHTML = `<option value="">No products in catalog yet</option>`;
+          } else {
+            prodSelect.innerHTML = state.products.map(p =>
+              `<option value="${escapeHtml(p.id)}">${escapeHtml(p.emoji || '🛒')} ${escapeHtml(getProdName(p))} (${fmtQty(p.stock, p.unit)})</option>`
+            ).join('');
+            if (prevVal && state.products.some(p => p.id === prevVal)) {
+              prodSelect.value = prevVal;
+            }
+          }
+          const selProd = state.products.find(p => p.id === prodSelect.value);
+          const costEl = document.getElementById('restock-cost-input');
+          if (selProd && costEl && !costEl.dataset.userEdited) {
+            costEl.value = selProd.costPrice ? Math.round(selProd.costPrice) : '';
+            const q = parseFloat(document.getElementById('restock-qty-input')?.value) || 0;
+            const c = parseFloat(costEl.value) || 0;
+            const totEl = document.getElementById('restock-total-input');
+            if (totEl) totEl.value = c > 0 && q > 0 ? Math.round(q * c) : '';
+          }
+        }
+
+        const lowItems = state.products.filter(p => p.stock <= getLowThreshold(p));
+        const lowChipsEl = document.getElementById('restock-low-chips');
+        if (lowChipsEl) {
+          if (lowItems.length === 0) {
+            lowChipsEl.innerHTML = `<span class="text-xs text-emerald-700 font-medium bg-emerald-50 px-2.5 py-1 rounded-lg">All items stocked</span>`;
+          } else {
+            lowChipsEl.innerHTML = lowItems.slice(0, 6).map(p => `
+              <button type="button" data-pick-restock="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-semibold cursor-pointer">
+                ${escapeHtml(p.emoji || '🛒')} ${escapeHtml(getProdName(p))} (${fmtQty(p.stock, p.unit)})
+              </button>
+            `).join('');
+          }
+        }
+
+        document.querySelectorAll('[data-restock-range]').forEach(btn => {
+          const active = btn.dataset.restockRange === (state.restockRange || 'today');
+          btn.className = `px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+        });
+
+        const allRestocks = state.restocks || [];
+        const scopedBranch = state.salesBranchFilter === 'all'
+          ? allRestocks
+          : allRestocks.filter(r => r.branchId === state.salesBranchFilter);
+        const todayEntries = scopedBranch.filter(r => isTimestampInRange(r.timestamp, 'today'));
+        const filteredEntries = scopedBranch.filter(r => isTimestampInRange(r.timestamp, state.restockRange || 'today'));
+
+        const todaySpend = todayEntries.reduce((a, r) => a + (Number(r.totalCost) || 0), 0);
+        const periodSpend = filteredEntries.reduce((a, r) => a + (Number(r.totalCost) || 0), 0);
+
+        document.getElementById('restock-kpi-today-spend').textContent = fmtMoney(todaySpend);
+        document.getElementById('restock-kpi-today-count').textContent = String(todayEntries.length);
+        document.getElementById('restock-kpi-low-count').textContent = String(lowItems.length);
+        document.getElementById('restock-kpi-period-spend').textContent = fmtMoney(periodSpend);
+
+        const listEl = document.getElementById('restock-list');
+        if (!listEl) return;
+        if (filteredEntries.length === 0) {
+          listEl.innerHTML = `
+            <div class="py-10 text-center text-slate-400">
+              <p class="text-sm font-medium text-slate-600">No restock entries in this period</p>
+              <p class="text-xs mt-0.5">Use the form above to log your daily stock purchases.</p>
+            </div>
+          `;
+          return;
+        }
+        listEl.innerHTML = filteredEntries.map(r => {
+          const dt = new Date(r.timestamp);
+          return `
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50/70">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-lg flex items-center justify-center shrink-0">${escapeHtml(r.emoji || '📦')}</div>
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(r.productName)} <span class="text-emerald-700 font-extrabold">+${fmtQty(r.qty, r.unit)}</span></div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    ${escapeHtml(r.branchName || 'Main Branch')} • ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${r.note ? ' • ' + escapeHtml(r.note) : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <div class="text-right">
+                  <div class="font-extrabold text-sm text-slate-900">${fmtMoney(r.totalCost)}</div>
+                  <div class="text-[11px] text-slate-500">${r.unitCost ? fmtMoney(r.unitCost) + ' / ' + unitShort(r.unit) : 'No unit cost'}</div>
+                </div>
+                <button type="button" data-delete-restock="${escapeHtml(r.id)}" title="Remove entry & undo stock" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
       function renderHistory() {
         const filterEl = document.getElementById('sales-branch-filter');
         if (filterEl) {
@@ -3467,28 +3756,86 @@
             `<option value="${escapeHtml(b.id)}" ${state.salesBranchFilter === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
           ).join('');
         }
-        const scopedSales = state.salesBranchFilter === 'all'
+
+        const pnlRange = state.pnlRange || 'today';
+        document.querySelectorAll('[data-pnl-range]').forEach(btn => {
+          const active = btn.dataset.pnlRange === pnlRange;
+          btn.className = `px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+        });
+
+        const scopedSales = (state.salesBranchFilter === 'all'
           ? state.sales
-          : state.sales.filter(s => s.branchId === state.salesBranchFilter);
+          : state.sales.filter(s => s.branchId === state.salesBranchFilter))
+          .filter(s => isTimestampInRange(s.timestamp, pnlRange));
         const completed = scopedSales.filter(s => s.status === 'Completed');
         const revenue = completed.reduce((acc, s) => acc + s.total, 0);
         const totalCost = completed.reduce((acc, s) => acc + (Number(s.totalCost) || 0), 0);
-        const profit = revenue - totalCost;
+        const grossProfit = revenue - totalCost;
+        const marginPct = revenue > 0 ? Math.round((grossProfit / revenue) * 100) : 0;
+
+        const scopedExpenses = (state.expenses || []).filter(ex =>
+          (state.salesBranchFilter === 'all' || ex.branchId === state.salesBranchFilter) &&
+          isTimestampInRange(ex.timestamp, pnlRange)
+        );
+        const totalExpenses = scopedExpenses.reduce((acc, ex) => acc + (Number(ex.amount) || 0), 0);
+        const netProfit = grossProfit - totalExpenses;
+
+        const scopedRestocks = (state.restocks || []).filter(r =>
+          (state.salesBranchFilter === 'all' || r.branchId === state.salesBranchFilter) &&
+          isTimestampInRange(r.timestamp, pnlRange)
+        );
+        const restockSpend = scopedRestocks.reduce((acc, r) => acc + (Number(r.totalCost) || 0), 0);
+        const cashNet = revenue - restockSpend - totalExpenses;
+
         const avg = completed.length > 0 ? revenue / completed.length : 0;
         const units = completed.reduce((acc, s) => acc + s.items.reduce((a, it) => a + (isWeightedUnit(it.unit) ? 1 : it.qty), 0), 0);
 
         document.getElementById('sales-kpi-revenue').textContent = fmtMoney(revenue);
-        document.getElementById('sales-kpi-profit').textContent = fmtMoney(profit);
+        document.getElementById('sales-kpi-profit').textContent = fmtMoney(grossProfit);
         document.getElementById('sales-kpi-count').textContent = completed.length;
         document.getElementById('sales-kpi-avg').textContent = fmtMoney(avg);
         document.getElementById('sales-kpi-items').textContent = units;
+
+        document.getElementById('pnl-revenue').textContent = fmtMoney(revenue);
+        document.getElementById('pnl-cogs').textContent = fmtMoney(totalCost);
+        document.getElementById('pnl-margin').textContent = `(${marginPct}%)`;
+        document.getElementById('pnl-gross-profit').textContent = fmtMoney(grossProfit);
+        document.getElementById('pnl-expenses').textContent = fmtMoney(totalExpenses);
+        document.getElementById('pnl-net-profit').textContent = (netProfit < 0 ? '-' : '') + fmtMoney(Math.abs(netProfit));
+        const netBox = document.getElementById('pnl-net-box');
+        const netLabel = document.getElementById('pnl-net-label');
+        const netVal = document.getElementById('pnl-net-profit');
+        if (netProfit >= 0) {
+          netBox.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-300';
+          netLabel.className = 'text-[11px] font-bold text-emerald-800 uppercase';
+          netLabel.textContent = 'Net Profit (အမြတ်)';
+          netVal.className = 'text-base font-extrabold text-emerald-700 mt-0.5';
+        } else {
+          netBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-300';
+          netLabel.className = 'text-[11px] font-bold text-rose-800 uppercase';
+          netLabel.textContent = 'Net Loss (အရှုံး)';
+          netVal.className = 'text-base font-extrabold text-rose-700 mt-0.5';
+        }
+        document.getElementById('pnl-restock-cash').textContent = `${fmtMoney(restockSpend)} / ${(cashNet < 0 ? '-' : '') + fmtMoney(Math.abs(cashNet))}`;
+
+        const expListEl = document.getElementById('expense-list');
+        if (expListEl) {
+          expListEl.innerHTML = scopedExpenses.map(ex => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900">
+              <span class="font-semibold">${escapeHtml(ex.title)}</span>
+              <span class="text-[10px] text-rose-600">(${escapeHtml(ex.category)})</span>
+              <span class="font-extrabold">${fmtMoney(ex.amount)}</span>
+              <button type="button" data-delete-expense="${escapeHtml(ex.id)}" class="text-rose-400 hover:text-rose-700 cursor-pointer ml-0.5">×</button>
+            </span>
+          `).join('');
+        }
 
         const listEl = document.getElementById('sales-list');
         if (scopedSales.length === 0) {
           listEl.innerHTML = `
             <div class="py-12 text-center text-slate-400">
               <i data-lucide="receipt" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
-              <p class="text-sm font-medium text-slate-600">No sales recorded yet this shift</p>
+              <p class="text-sm font-medium text-slate-600">No sales recorded in this period</p>
               <p class="text-xs mt-0.5">Complete a checkout in the Register tab to see transactions here.</p>
             </div>
           `;
@@ -3654,6 +4001,7 @@
         renderReminderBar();
         if (state.view === 'register') renderRegister();
         if (state.view === 'inventory') renderInventory();
+        if (state.view === 'restock') renderRestock();
         if (state.view === 'history') renderHistory();
         if (window.lucide) {
           window.lucide.createIcons();
@@ -3698,6 +4046,8 @@
                 state.cart = [];
                 state.heldOrders = [];
                 state.sales = [];
+                state.restocks = [];
+                state.expenses = [];
                 state.nextOrderNumber = 1001;
                 state.discount = 'none';
                 state.cashTendered = '';
@@ -4755,6 +5105,166 @@
         });
         document.getElementById('prod-save-another-btn').addEventListener('click', () => {
           saveProductFromForm(true);
+        });
+
+        // Daily Restock events
+        const restockProdSel = document.getElementById('restock-product-select');
+        const restockQtyEl = document.getElementById('restock-qty-input');
+        const restockCostEl = document.getElementById('restock-cost-input');
+        const restockTotalEl = document.getElementById('restock-total-input');
+        if (restockProdSel) {
+          restockProdSel.addEventListener('change', () => {
+            if (restockCostEl) delete restockCostEl.dataset.userEdited;
+            const prod = state.products.find(p => p.id === restockProdSel.value);
+            const unitCost = prod && prod.costPrice ? Math.round(prod.costPrice) : 0;
+            if (restockCostEl) restockCostEl.value = unitCost || '';
+            const qty = parseFloat(restockQtyEl?.value) || 0;
+            if (restockTotalEl) restockTotalEl.value = unitCost > 0 && qty > 0 ? Math.round(qty * unitCost) : '';
+          });
+        }
+        if (restockQtyEl && restockCostEl && restockTotalEl) {
+          const syncRestockTotal = () => {
+            const q = parseFloat(restockQtyEl.value) || 0;
+            const c = parseFloat(restockCostEl.value) || 0;
+            if (q > 0 && c >= 0 && restockCostEl.value !== '') {
+              restockTotalEl.value = Math.round(q * c);
+            }
+          };
+          restockQtyEl.addEventListener('input', syncRestockTotal);
+          restockCostEl.addEventListener('input', () => {
+            restockCostEl.dataset.userEdited = '1';
+            syncRestockTotal();
+          });
+          restockTotalEl.addEventListener('input', () => {
+            const q = parseFloat(restockQtyEl.value) || 0;
+            const tot = parseFloat(restockTotalEl.value) || 0;
+            if (q > 0 && tot > 0) {
+              restockCostEl.value = Math.round(tot / q);
+              restockCostEl.dataset.userEdited = '1';
+            }
+          });
+        }
+        document.getElementById('restock-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pid = restockProdSel?.value;
+          const prod = state.products.find(p => p.id === pid);
+          const qty = parseFloat(restockQtyEl?.value);
+          const unitCost = Math.max(0, Math.round(parseFloat(restockCostEl?.value) || 0));
+          const totalCostRaw = parseFloat(restockTotalEl?.value);
+          const totalCost = Number.isFinite(totalCostRaw) && totalCostRaw >= 0 ? Math.round(totalCostRaw) : Math.round((qty || 0) * unitCost);
+          const note = document.getElementById('restock-note-input')?.value.trim() || '';
+          if (!prod || !Number.isFinite(qty) || qty <= 0) {
+            showToast('Select a product and enter a valid quantity', 'warning');
+            return;
+          }
+          prod.stock = Math.round((prod.stock + qty) * 1000) / 1000;
+          if (unitCost > 0) prod.costPrice = unitCost;
+          const br = getActiveBranch();
+          state.restocks = state.restocks || [];
+          state.restocks.unshift({
+            id: 'rs_' + Date.now(),
+            timestamp: new Date().toISOString(),
+            branchId: br.id,
+            branchName: br.name,
+            productId: prod.id,
+            productName: getProdName(prod),
+            emoji: prod.emoji || '📦',
+            unit: prod.unit,
+            qty,
+            unitCost,
+            totalCost,
+            note
+          });
+          if (restockCostEl) delete restockCostEl.dataset.userEdited;
+          document.getElementById('restock-note-input').value = '';
+          saveState();
+          renderAll();
+          showToast(`Restocked ${getProdName(prod)} (+${fmtQty(qty, prod.unit)})`, 'success');
+        });
+        document.getElementById('restock-low-chips')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-restock]');
+          if (btn && restockProdSel) {
+            restockProdSel.value = btn.dataset.pickRestock;
+            restockProdSel.dispatchEvent(new Event('change'));
+            restockQtyEl?.focus();
+          }
+        });
+        document.getElementById('restock-range-pills')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-restock-range]');
+          if (btn) {
+            state.restockRange = btn.dataset.restockRange;
+            renderRestock();
+            if (window.lucide) window.lucide.createIcons();
+          }
+        });
+        document.getElementById('restock-branch-filter')?.addEventListener('change', (e) => {
+          state.salesBranchFilter = e.target.value;
+          renderRestock();
+          if (window.lucide) window.lucide.createIcons();
+        });
+        document.getElementById('restock-list')?.addEventListener('click', (e) => {
+          const del = e.target.closest('[data-delete-restock]');
+          if (!del) return;
+          requireOwnerPin(() => {
+            const idx = (state.restocks || []).findIndex(r => r.id === del.dataset.deleteRestock);
+            if (idx >= 0) {
+              const entry = state.restocks[idx];
+              const prod = state.products.find(p => p.id === entry.productId);
+              if (prod) {
+                prod.stock = Math.max(0, Math.round((prod.stock - entry.qty) * 1000) / 1000);
+              }
+              state.restocks.splice(idx, 1);
+              saveState();
+              renderAll();
+              showToast('Restock entry removed', 'info');
+            }
+          });
+        });
+
+        // Profit & Loss range & Expenses
+        document.getElementById('pnl-range-pills')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pnl-range]');
+          if (btn) {
+            state.pnlRange = btn.dataset.pnlRange;
+            renderHistory();
+            if (window.lucide) window.lucide.createIcons();
+          }
+        });
+        document.getElementById('expense-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('expense-title-input')?.value.trim() || '';
+          const category = document.getElementById('expense-cat-select')?.value || 'Operating Expense';
+          const amount = Math.round(parseFloat(document.getElementById('expense-amount-input')?.value) || 0);
+          if (!title || !Number.isFinite(amount) || amount <= 0) {
+            showToast('Enter an expense description and amount', 'warning');
+            return;
+          }
+          const br = getActiveBranch();
+          state.expenses = state.expenses || [];
+          state.expenses.unshift({
+            id: 'ex_' + Date.now(),
+            timestamp: new Date().toISOString(),
+            branchId: br.id,
+            branchName: br.name,
+            title,
+            category,
+            amount
+          });
+          document.getElementById('expense-title-input').value = '';
+          document.getElementById('expense-amount-input').value = '';
+          saveState();
+          renderHistory();
+          showToast(`Logged ${title} (${fmtMoney(amount)})`, 'success');
+        });
+        document.getElementById('expense-list')?.addEventListener('click', (e) => {
+          const del = e.target.closest('[data-delete-expense]');
+          if (!del) return;
+          requireOwnerPin(() => {
+            state.expenses = (state.expenses || []).filter(ex => ex.id !== del.dataset.deleteExpense);
+            saveState();
+            renderHistory();
+            showToast('Expense removed', 'info');
+          });
         });
 
         // Sales History delegation
