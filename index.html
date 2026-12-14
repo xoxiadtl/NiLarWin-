@@ -954,11 +954,11 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div>
           <label for="prod-price-input" class="block text-xs font-semibold text-slate-600 mb-1">Sell Price (MMK)</label>
-          <input id="prod-price-input" type="number" min="1" step="any" required placeholder="3500" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="prod-price-input" type="text" inputmode="decimal" placeholder="3500" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label for="prod-cost-input" class="block text-xs font-semibold text-slate-600 mb-1">Cost (Optional)</label>
-          <input id="prod-cost-input" type="number" min="0" step="any" placeholder="2800" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="prod-cost-input" type="text" inputmode="decimal" placeholder="2800" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label for="prod-unit-input" class="block text-xs font-semibold text-slate-600 mb-1">Sell By</label>
@@ -974,7 +974,7 @@
         </div>
         <div>
           <label for="prod-stock-input" class="block text-xs font-semibold text-slate-600 mb-1">Stock</label>
-          <input id="prod-stock-input" type="number" min="0" step="any" required placeholder="100" value="100" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="prod-stock-input" type="text" inputmode="decimal" placeholder="100" value="100" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
       </div>
 
@@ -5034,19 +5034,27 @@
         document.getElementById('product-modal-close').addEventListener('click', closeProductModal);
         document.getElementById('product-modal-cancel').addEventListener('click', closeProductModal);
 
+        function parseNumVal(raw) {
+          const norm = String(raw || '')
+            .replace(/[\u1040-\u1049]/g, ch => String(ch.charCodeAt(0) - 0x1040))
+            .replace(/[,\s]/g, '');
+          return parseFloat(norm);
+        }
+
         function saveProductFromForm(keepOpen = false) {
           const id = document.getElementById('prod-id-input').value.trim();
           const emoji = document.getElementById('prod-emoji-input').value.trim() || '🛒';
-          const name = document.getElementById('prod-name-input').value.trim();
+          const nameRaw = document.getElementById('prod-name-input').value.trim();
           const nameMy = document.getElementById('prod-name-my-input').value.trim();
+          const name = nameRaw || nameMy;
           const barcode = document.getElementById('prod-barcode-input').value.trim() || nextAutoPlu();
           const category = document.getElementById('prod-category-input').value;
-          const price = parseFloat(document.getElementById('prod-price-input').value);
-          const costVal = parseFloat(document.getElementById('prod-cost-input').value);
+          const price = parseNumVal(document.getElementById('prod-price-input').value);
+          const costVal = parseNumVal(document.getElementById('prod-cost-input').value);
           const costPrice = Number.isFinite(costVal) && costVal >= 0 ? Math.round(costVal) : undefined;
           const unit = document.getElementById('prod-unit-input').value;
           const stockVal = document.getElementById('prod-stock-input').value.trim();
-          const stock = stockVal === '' ? 100 : parseFloat(stockVal);
+          const stock = stockVal === '' ? 100 : parseNumVal(stockVal);
           const lowVal = parseFloat(document.getElementById('prod-low-threshold-input').value);
           const lowThreshold = Number.isFinite(lowVal) && lowVal >= 0 ? lowVal : 8;
           const packSizeVal = parseInt(document.getElementById('prod-pack-size-input').value, 10);
