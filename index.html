@@ -3737,6 +3737,27 @@
       }
 
       // Product Add/Edit Modal
+      function updateProdPackCartonPlaceholders() {
+        const basePrice = parseFloat(document.getElementById('prod-price-input').value);
+        const pSize = parseInt(document.getElementById('prod-pack-size-input').value, 10);
+        const cSize = parseInt(document.getElementById('prod-carton-size-input').value, 10);
+        const pPriceEl = document.getElementById('prod-pack-price-input');
+        const cPriceEl = document.getElementById('prod-carton-price-input');
+        pPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(pSize) && pSize > 0)
+          ? `Auto (${Math.round(basePrice * pSize).toLocaleString('en-US')})`
+          : 'Auto';
+        cPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(cSize) && cSize > 0)
+          ? `Auto (${Math.round(basePrice * cSize).toLocaleString('en-US')})`
+          : 'Auto';
+      }
+
+      function updateProdBarcodePreview() {
+        const box = document.getElementById('prod-barcode-preview');
+        if (!box) return;
+        const val = document.getElementById('prod-barcode-input').value.trim() || '1001';
+        box.innerHTML = renderCode128Svg(val, 26, 1.2);
+      }
+
       function openProductModal(productId = null, prefill = null) {
         const title = document.getElementById('product-modal-title');
         const idInput = document.getElementById('prod-id-input');
@@ -5992,19 +6013,6 @@
           if (!btn) return;
           document.getElementById('prod-emoji-input').value = btn.dataset.emojiPick;
         });
-        function updateProdPackCartonPlaceholders() {
-          const basePrice = parseFloat(document.getElementById('prod-price-input').value);
-          const pSize = parseInt(document.getElementById('prod-pack-size-input').value, 10);
-          const cSize = parseInt(document.getElementById('prod-carton-size-input').value, 10);
-          const pPriceEl = document.getElementById('prod-pack-price-input');
-          const cPriceEl = document.getElementById('prod-carton-price-input');
-          pPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(pSize) && pSize > 0)
-            ? `Auto (${Math.round(basePrice * pSize).toLocaleString('en-US')})`
-            : 'Auto';
-          cPriceEl.placeholder = (Number.isFinite(basePrice) && basePrice > 0 && Number.isFinite(cSize) && cSize > 0)
-            ? `Auto (${Math.round(basePrice * cSize).toLocaleString('en-US')})`
-            : 'Auto';
-        }
 
         document.getElementById('prod-price-input').addEventListener('input', updateProdPackCartonPlaceholders);
         document.getElementById('prod-pack-size-input').addEventListener('input', updateProdPackCartonPlaceholders);
@@ -6043,12 +6051,6 @@
           updateProdPackCartonPlaceholders();
           document.getElementById('prod-pack-carton-box').classList.toggle('hidden', isWeightedUnit(newUnit));
         });
-        function updateProdBarcodePreview() {
-          const box = document.getElementById('prod-barcode-preview');
-          if (!box) return;
-          const val = document.getElementById('prod-barcode-input').value.trim() || '1001';
-          box.innerHTML = renderCode128Svg(val, 26, 1.2);
-        }
         document.getElementById('prod-barcode-input').addEventListener('input', updateProdBarcodePreview);
         document.getElementById('prod-auto-plu-btn').addEventListener('click', () => {
           document.getElementById('prod-barcode-input').value = nextAutoPlu();
