@@ -1092,6 +1092,23 @@
         <button type="button" data-emoji-pick="🧄" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-emerald-100 text-base shrink-0 cursor-pointer transition">🧄</button>
       </div>
 
+      <!-- Optional Product Photo -->
+      <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="prod-photo-preview" class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xl overflow-hidden shrink-0">🛒</div>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-700">Product Photo (Optional)</div>
+            <div class="text-[11px] text-slate-500">Camera or gallery · syncs across branches</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <input id="prod-photo-data" type="hidden" />
+          <input id="prod-photo-input" type="file" accept="image/*" class="hidden" />
+          <label for="prod-photo-input" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold cursor-pointer">Photo</label>
+          <button id="prod-photo-clear-btn" type="button" class="hidden px-2 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold cursor-pointer">Clear</button>
+        </div>
+      </div>
+
       <div>
         <label for="prod-name-my-input" class="block text-xs font-semibold text-slate-600 mb-1">Burmese Name / မြန်မာအမည် (Optional)</label>
         <input id="prod-name-my-input" type="text" placeholder="ဥပမာ - နွားနို့" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -3758,6 +3775,26 @@
         box.innerHTML = renderCode128Svg(val, 26, 1.2);
       }
 
+      function renderProdThumbHtml(p, sizeCls = 'w-10 h-10') {
+        if (p && p.photo && String(p.photo).startsWith('data:image/')) {
+          return `<img src="${p.photo}" alt="" class="${sizeCls} rounded-xl object-cover border border-slate-200 shrink-0" />`;
+        }
+        return `<div class="${sizeCls} rounded-xl bg-slate-50 group-hover:bg-emerald-50 flex items-center justify-center text-2xl transition shrink-0">${escapeHtml((p && p.emoji) || '🛒')}</div>`;
+      }
+
+      function updateProdPhotoPreview(photoData, fallbackEmoji) {
+        const box = document.getElementById('prod-photo-preview');
+        const clr = document.getElementById('prod-photo-clear-btn');
+        if (!box) return;
+        if (photoData && String(photoData).startsWith('data:image/')) {
+          box.innerHTML = `<img src="${photoData}" alt="" class="w-full h-full object-cover" />`;
+          if (clr) clr.classList.remove('hidden');
+        } else {
+          box.textContent = fallbackEmoji || '🛒';
+          if (clr) clr.classList.add('hidden');
+        }
+      }
+
       function openProductModal(productId = null, prefill = null) {
         const title = document.getElementById('product-modal-title');
         const idInput = document.getElementById('prod-id-input');
@@ -3783,6 +3820,8 @@
           title.textContent = 'Edit Product';
           idInput.value = prod.id;
           emojiInput.value = prod.emoji || '🛒';
+          document.getElementById('prod-photo-data').value = prod.photo || '';
+          updateProdPhotoPreview(prod.photo || '', emojiInput.value);
           nameInput.value = prod.name;
           nameMyInput.value = prod.nameMy || '';
           barcodeInput.value = prod.barcode;
@@ -3802,6 +3841,8 @@
           title.textContent = 'Add New Product';
           idInput.value = '';
           emojiInput.value = (prefill && prefill.emoji) || '🛒';
+          document.getElementById('prod-photo-data').value = '';
+          updateProdPhotoPreview('', emojiInput.value);
           nameInput.value = (prefill && prefill.name) || '';
           nameMyInput.value = '';
           barcodeInput.value = (prefill && prefill.barcode) || nextAutoPlu();
@@ -3906,13 +3947,18 @@
           }
         }
 
-        const branchOptions = state.branches.map(b =>
-          `<option value="${escapeHtml(b.id)}" ${b.id === state.activeBranchId ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
+        const lockedBrId = (state.activeAccount && state.activeAccount.branchId) ? state.activeAccount.branchId : null;
+        if (lockedBrId && state.branches.some(b => b.id === lockedBrId)) {
+          state.activeBranchId = lockedBrId;
+        }
+        const visibleBranches = lockedBrId ? state.branches.filter(b => b.id === lockedBrId) : state.branches;
+        const branchOptions = visibleBranches.map(b =>
+          `<option value="${escapeHtml(b.id)}" ${b.id === state.activeBranchId ? 'selected' : ''}>${lockedBrId ? '🔒 ' : ''}${escapeHtml(b.name)}</option>`
         ).join('');
         const bSel = document.getElementById('branch-select');
         const bSelMob = document.getElementById('branch-select-mobile');
-        if (bSel) bSel.innerHTML = branchOptions;
-        if (bSelMob) bSelMob.innerHTML = branchOptions;
+        if (bSel) { bSel.innerHTML = branchOptions; bSel.disabled = !!lockedBrId; }
+        if (bSelMob) { bSelMob.innerHTML = branchOptions; bSelMob.disabled = !!lockedBrId; }
 
         const mobileBar = document.getElementById('mobile-basket-bar');
         if (mobileBar) {
@@ -3976,7 +4022,7 @@
             return `
               <button type="button" data-add-product="${p.id}" ${outOfStock ? 'disabled' : ''} class="group text-left bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs hover:border-emerald-400 hover:shadow-md transition flex flex-col justify-between gap-2.5 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer">
                 <div class="flex items-start justify-between gap-2 w-full">
-                  <div class="w-10 h-10 rounded-xl bg-slate-50 group-hover:bg-emerald-50 flex items-center justify-center text-2xl transition">${escapeHtml(p.emoji || '🛒')}</div>
+                  ${renderProdThumbHtml(p, 'w-11 h-11')}
                   ${stockBadge}
                 </div>
                 <div>
@@ -4303,7 +4349,7 @@
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4">
                 <div class="flex items-center gap-2.5">
-                  <span class="text-xl">${escapeHtml(p.emoji || '🛒')}</span>
+                  ${renderProdThumbHtml(p, 'w-9 h-9')}
                   <div>
                     <div class="font-semibold text-slate-900">${escapeHtml(getProdName(p))}</div>
                     ${getProdSubName(p) ? `<div class="text-[11px] text-slate-500">${escapeHtml(getProdSubName(p))}</div>` : ''}
@@ -6013,6 +6059,35 @@
           if (!btn) return;
           document.getElementById('prod-emoji-input').value = btn.dataset.emojiPick;
         });
+        document.getElementById('prod-photo-input')?.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 160;
+              const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const cvs = document.createElement('canvas');
+              cvs.width = w;
+              cvs.height = h;
+              cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+              const compressed = cvs.toDataURL('image/jpeg', 0.72);
+              document.getElementById('prod-photo-data').value = compressed;
+              updateProdPhotoPreview(compressed, document.getElementById('prod-emoji-input').value);
+              showToast('Photo attached', 'success');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        });
+        document.getElementById('prod-photo-clear-btn')?.addEventListener('click', () => {
+          document.getElementById('prod-photo-data').value = '';
+          updateProdPhotoPreview('', document.getElementById('prod-emoji-input').value);
+        });
 
         document.getElementById('prod-price-input').addEventListener('input', updateProdPackCartonPlaceholders);
         document.getElementById('prod-pack-size-input').addEventListener('input', updateProdPackCartonPlaceholders);
@@ -6069,6 +6144,8 @@
         function saveProductFromForm(keepOpen = false) {
           const id = document.getElementById('prod-id-input').value.trim();
           const emoji = document.getElementById('prod-emoji-input').value.trim() || '🛒';
+          const photoVal = (document.getElementById('prod-photo-data')?.value || '').trim();
+          const photo = photoVal.startsWith('data:image/') ? photoVal : undefined;
           const nameRaw = document.getElementById('prod-name-input').value.trim();
           const nameMy = document.getElementById('prod-name-my-input').value.trim();
           const name = nameRaw || nameMy;
@@ -6099,13 +6176,14 @@
           if (id) {
             const existing = state.products.find(p => p.id === id);
             if (existing) {
-              Object.assign(existing, { emoji, name, nameMy, barcode, category, price, costPrice, unit, stock, lowThreshold, packSize, packPrice, cartonSize, cartonPrice });
+              Object.assign(existing, { emoji, photo, name, nameMy, barcode, category, price, costPrice, unit, stock, lowThreshold, packSize, packPrice, cartonSize, cartonPrice });
               showToast(`Updated ${name}`, 'success');
             }
           } else {
             state.products.unshift({
               id: 'p_' + Date.now(),
               emoji,
+              photo,
               name,
               nameMy,
               barcode,
@@ -6123,6 +6201,12 @@
             showToast(`Added ${name} to catalog`, 'success');
           }
 
+          const savedProd = id
+            ? state.products.find(p => p.id === id)
+            : state.products[0];
+          if (savedProd && fbDb && fbAuth && fbAuth.currentUser && navigator.onLine) {
+            publishSellingPricesToCloud([savedProd], true);
+          }
           saveState();
           renderAll();
           if (keepOpen && !id) {
@@ -6453,20 +6537,25 @@
         function renderBranchList() {
           const list = document.getElementById('branch-list');
           if (!list) return;
+          const lockedBrId = (state.activeAccount && state.activeAccount.branchId) ? state.activeAccount.branchId : null;
           list.innerHTML = state.branches.map(b => {
             const active = b.id === state.activeBranchId;
+            const isOtherLocked = !!(lockedBrId && b.id !== lockedBrId);
             return `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${active ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'}">
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${active ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'} ${isOtherLocked ? 'opacity-60' : ''}">
                 <div class="min-w-0">
-                  <input type="text" data-branch-name-inp="${b.id}" value="${escapeHtml(b.name)}" class="w-full px-2 py-0.5 text-sm font-semibold text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input type="text" data-branch-name-inp="${b.id}" value="${escapeHtml(b.name)}" ${isOtherLocked ? 'disabled' : ''} class="w-full px-2 py-0.5 text-sm font-semibold text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-100" />
                   <div class="text-[11px] text-slate-500 truncate">${escapeHtml(b.address)} • ${escapeHtml(b.register)}</div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" data-rename-branch="${b.id}" class="px-2 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer" title="Rename branch">Rename</button>
-                  <button type="button" data-select-branch="${b.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'} cursor-pointer">
-                    ${active ? 'Active' : 'Use'}
-                  </button>
-                  ${state.branches.length > 1 ? `<button type="button" data-del-branch="${b.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer" title="Remove branch"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                  ${isOtherLocked
+                    ? `<span class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-200 text-slate-600">🔒 Locked</span>`
+                    : `<button type="button" data-rename-branch="${b.id}" class="px-2 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer" title="Rename branch">Rename</button>
+                       <button type="button" data-select-branch="${b.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'} cursor-pointer">
+                         ${active ? 'Active' : 'Use'}
+                       </button>
+                       ${!lockedBrId && state.branches.length > 1 ? `<button type="button" data-del-branch="${b.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer" title="Remove branch"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}`
+                  }
                 </div>
               </div>
             `;
@@ -6483,6 +6572,11 @@
           const el = document.getElementById(id);
           if (el) {
             el.addEventListener('change', (e) => {
+              if (state.activeAccount && state.activeAccount.branchId && e.target.value !== state.activeAccount.branchId) {
+                e.target.value = state.activeAccount.branchId;
+                showToast('Locked to your assigned branch. Sign out to switch.', 'warning');
+                return;
+              }
               state.activeBranchId = e.target.value;
               saveState();
               renderAll();
@@ -6503,6 +6597,10 @@
         document.getElementById('branch-list').addEventListener('click', (e) => {
           const sel = e.target.closest('[data-select-branch]');
           if (sel) {
+            if (state.activeAccount && state.activeAccount.branchId && sel.dataset.selectBranch !== state.activeAccount.branchId) {
+              showToast('Locked to your assigned branch. Sign out to switch.', 'warning');
+              return;
+            }
             state.activeBranchId = sel.dataset.selectBranch;
             saveState();
             renderBranchList();
@@ -7058,25 +7156,43 @@
           }
         }, () => {}));
 
-        fbUnsubs.push(fbDb.collection('nilarwin_shared_prices').orderBy('updatedAt', 'desc').limit(100).onSnapshot((snap) => {
+        fbUnsubs.push(fbDb.collection('nilarwin_shared_prices').orderBy('updatedAt', 'desc').limit(200).onSnapshot((snap) => {
           const list = [];
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
           state.sharedPrices = list;
-          if (state.autoApplySharedSell) {
-            let changed = 0;
-            list.forEach(sp => {
-              const match = state.products.find(p =>
-                (sp.barcode && p.barcode === sp.barcode) ||
-                (sp.name && getProdName(p).toLowerCase() === sp.name.toLowerCase())
-              );
-              if (match && sp.sellPrice > 0 && Math.round(match.price) !== Math.round(sp.sellPrice)) {
-                match.price = Math.round(sp.sellPrice);
-                changed += 1;
-              }
-            });
-            if (changed > 0) renderAll();
-          }
+          let changed = 0;
+          list.forEach(sp => {
+            const match = state.products.find(p =>
+              (sp.barcode && p.barcode === sp.barcode) ||
+              (sp.name && getProdName(p).toLowerCase() === sp.name.toLowerCase())
+            );
+            if (!match && sp.name && sp.sellPrice > 0) {
+              state.products.push({
+                id: 'p_sync_' + (sp.id || Date.now()),
+                emoji: sp.emoji || '🛒',
+                photo: sp.photo || undefined,
+                name: sp.name,
+                nameMy: sp.nameMy || '',
+                barcode: sp.barcode || nextAutoPlu(),
+                category: sp.category || 'Other',
+                price: Math.round(sp.sellPrice),
+                costPrice: undefined,
+                unit: sp.unit || 'each',
+                stock: 0,
+                lowThreshold: Number.isFinite(Number(sp.lowThreshold)) ? Number(sp.lowThreshold) : 8,
+                packSize: sp.packSize || undefined,
+                packPrice: sp.packPrice || undefined,
+                cartonSize: sp.cartonSize || undefined,
+                cartonPrice: sp.cartonPrice || undefined
+              });
+              changed += 1;
+            } else if (match && state.autoApplySharedSell && sp.sellPrice > 0 && Math.round(match.price) !== Math.round(sp.sellPrice)) {
+              match.price = Math.round(sp.sellPrice);
+              changed += 1;
+            }
+          });
           saveState();
+          if (changed > 0) renderAll();
           if (state.view === 'prices') renderSharedPricesFeed();
         }, () => {}));
 
@@ -7139,9 +7255,9 @@
         }).catch(() => {});
       }
 
-      function publishSellingPricesToCloud(items) {
+      function publishSellingPricesToCloud(items, silent = false) {
         if (!fbDb || !navigator.onLine) {
-          showToast('Saved locally (will sync when online)', 'info');
+          if (!silent) showToast('Saved locally (will sync when online)', 'info');
           return;
         }
         const actor = state.activeAccount ? '@' + state.activeAccount.handle : 'Local';
@@ -7153,18 +7269,26 @@
           batch.set(ref, {
             name: getProdName(p),
             nameMy: p.nameMy || '',
+            emoji: p.emoji || '🛒',
+            photo: p.photo || '',
+            category: p.category || 'Other',
             barcode: p.barcode || '',
             unit: p.unit || 'each',
             sellPrice: Math.round(p.price),
+            lowThreshold: getLowThreshold(p),
+            packSize: p.packSize || null,
+            packPrice: p.packPrice || null,
+            cartonSize: p.cartonSize || null,
+            cartonPrice: p.cartonPrice || null,
             updatedByHandle: actor,
             updatedByBranch: branchName,
             updatedAt: new Date().toISOString()
           });
         });
         batch.commit().then(() => {
-          showToast(`Shared ${items.length} selling price(s) with all branches`, 'success');
+          if (!silent) showToast(`Shared ${items.length} selling price(s) with all branches`, 'success');
         }).catch(() => {
-          showToast('Could not reach Firestore (check rules/internet)', 'warning');
+          if (!silent) showToast('Could not reach Firestore (check rules/internet)', 'warning');
         });
       }
 

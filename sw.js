@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nilarwin-pos-v19b';
+const CACHE_NAME = 'nilarwin-pos-v22';
 const CORE_ASSETS = [
   './',
   './index.html',
