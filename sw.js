@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nilarwin-pos-v16';
+const CACHE_NAME = 'nilarwin-pos-v19';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,10 @@ const CORE_ASSETS = [
 const CDN_ASSETS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
 ];
 
 self.addEventListener('install', (event) => {

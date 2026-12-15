@@ -16,6 +16,9 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -130,6 +133,11 @@
           <i data-lucide="receipt" class="w-4 h-4"></i>
           <span>Sales</span>
         </button>
+        <button data-nav="chat" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-300 hover:text-white whitespace-nowrap">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Chat</span>
+          <span id="chat-unread-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white"></span>
+        </button>
       </nav>
 
       <!-- Utility Controls -->
@@ -138,6 +146,10 @@
           <span id="network-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="network-status-text">Online</span>
         </span>
+        <button id="account-btn" type="button" title="Branch Account &amp; Cloud Sync" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors border border-slate-700/70 cursor-pointer max-w-[125px]">
+          <span id="account-btn-avatar">👤</span>
+          <span id="account-btn-handle" class="truncate">Sign In</span>
+        </button>
         <button id="lang-toggle-btn" type="button" title="Switch Language (English / မြန်မာ)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 hover:text-white text-xs font-bold transition-colors border border-slate-700/70 cursor-pointer">
           EN / မြန်မာ
         </button>
@@ -676,6 +688,27 @@
         </form>
       </div>
 
+      <!-- Live Shared Selling Prices from Other Branches (No Buying Price / Stock / Sales Exposed) -->
+      <div class="bg-white rounded-2xl border border-emerald-200/80 shadow-sm p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="globe" class="w-4 h-4 text-emerald-600"></i>
+              <span>Live Shared Selling Prices (All Branches)</span>
+            </h3>
+            <p class="text-xs text-slate-500">Only selling prices are shared between branches—your buying prices, stock, and sales stay private.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-xl cursor-pointer">
+              <input id="auto-sync-sell-toggle" type="checkbox" class="w-3.5 h-3.5 accent-emerald-600 rounded cursor-pointer" />
+              <span>Auto-apply incoming</span>
+            </label>
+            <button id="pu-sync-sell-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Publish My Selling Prices</button>
+          </div>
+        </div>
+        <div id="shared-prices-feed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
           <div>
@@ -806,6 +839,46 @@
         <div id="sales-list" class="divide-y divide-slate-100">
           <!-- Rendered by JS -->
         </div>
+      </div>
+    </section>
+
+    <!-- ==================== BRANCH CHAT VIEW ==================== -->
+    <section id="view-chat" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+            <span>Branch Accounts</span>
+          </h2>
+          <button id="chat-open-account-btn" type="button" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Switch / Add</button>
+        </div>
+        <div id="chat-contacts-list" class="space-y-1.5 max-h-[360px] overflow-y-auto"></div>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col h-[540px] overflow-hidden">
+        <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+          <div>
+            <h3 id="chat-thread-title" class="font-bold text-sm sm:text-base text-slate-900">All Branches Group Chat</h3>
+            <p id="chat-thread-sub" class="text-[11px] text-slate-500">Message any branch or share a selling price card</p>
+          </div>
+          <span id="chat-cloud-status" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Cloud Ready</span>
+        </div>
+
+        <div id="chat-messages-list" class="flex-1 p-4 overflow-y-auto space-y-2.5 bg-slate-50/50"></div>
+
+        <div id="chat-price-picker" class="hidden px-4 py-2.5 border-t border-slate-200 bg-emerald-50/70 flex items-center gap-2">
+          <select id="chat-price-product-sel" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-emerald-200 rounded-lg focus:outline-none"></select>
+          <button id="chat-send-price-confirm" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0">Send Price</button>
+          <button id="chat-send-price-cancel" type="button" class="px-2 py-1.5 rounded-lg text-xs text-slate-500 hover:text-slate-800 cursor-pointer">Cancel</button>
+        </div>
+
+        <form id="chat-form" novalidate class="p-3 border-t border-slate-100 bg-white flex items-center gap-2">
+          <button id="chat-share-price-btn" type="button" title="Share Selling Price Card" class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold shrink-0 cursor-pointer">
+            🏷️ Price
+          </button>
+          <input id="chat-message-input" type="text" placeholder="Type a message to branches..." class="flex-1 min-w-0 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer shrink-0">Send</button>
+        </form>
       </div>
     </section>
 
@@ -1258,6 +1331,90 @@
     </button>
   </div>
 
+  <!-- ==================== SOCIAL ACCOUNT & CLOUD SYNC MODAL ==================== -->
+  <div id="account-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+          <i data-lucide="user-circle-2" class="w-5 h-5 text-emerald-600"></i>
+          <span>Branch Accounts &amp; Sync</span>
+        </h3>
+        <button id="account-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="account-profile-card" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="acc-prof-avatar" class="w-10 h-10 rounded-full bg-white border border-emerald-200 flex items-center justify-center text-xl shrink-0">🏪</div>
+          <div class="min-w-0">
+            <div id="acc-prof-name" class="font-bold text-sm text-slate-900 truncate">Main Store</div>
+            <div id="acc-prof-meta" class="text-xs text-emerald-800 truncate">@main • Branch 1</div>
+          </div>
+        </div>
+        <button id="account-signout-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold cursor-pointer shrink-0">Sign Out</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+        <button id="acc-tab-signin" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Sign In</button>
+        <button id="acc-tab-signup" type="button" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Create Account</button>
+      </div>
+
+      <form id="account-signin-form" novalidate class="space-y-2.5">
+        <div>
+          <label for="acc-signin-handle" class="block text-xs font-semibold text-slate-600 mb-1">Username / @handle</label>
+          <input id="acc-signin-handle" type="text" placeholder="e.g. @branch1 or branch2" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="acc-signin-pass" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="acc-signin-pass" type="password" placeholder="Enter password (min 6 chars)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer">Sign In</button>
+      </form>
+
+      <form id="account-signup-form" novalidate class="hidden space-y-2.5">
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label for="acc-signup-avatar" class="block text-xs font-semibold text-slate-600 mb-1">Icon</label>
+            <input id="acc-signup-avatar" type="text" maxlength="4" value="🏪" class="w-full px-2 py-2 text-center text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="col-span-3">
+            <label for="acc-signup-name" class="block text-xs font-semibold text-slate-600 mb-1">Display Name</label>
+            <input id="acc-signup-name" type="text" placeholder="e.g. Branch 2 Counter A" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="acc-signup-handle" class="block text-xs font-semibold text-slate-600 mb-1">@handle</label>
+            <input id="acc-signup-handle" type="text" placeholder="e.g. branch2" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="acc-signup-pass" class="block text-xs font-semibold text-slate-600 mb-1">Password (min 6)</label>
+            <input id="acc-signup-pass" type="password" placeholder="Min 6 chars" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="acc-signup-branch" class="block text-xs font-semibold text-slate-600 mb-1">Assign to Branch</label>
+          <select id="acc-signup-branch" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer">Create &amp; Sign In</button>
+      </form>
+
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Saved Accounts (1-Tap Switch)</div>
+        <div id="saved-accounts-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="border-t border-slate-100 pt-3 space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-700">Cloud Sync (Firebase Auth + Firestore)</span>
+          <span id="fb-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Sign In Required</span>
+        </div>
+        <div id="fb-project-label" class="text-[11px] text-slate-500 font-mono">Project: nilarwin-pos-b33d9</div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== BRANCH MANAGEMENT MODAL ==================== -->
   <div id="branch-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 max-h-[90vh] flex flex-col">
@@ -1664,9 +1821,8 @@
     (() => {
       const STORAGE_KEY = 'nilarwin_pos_state_mmk_v2';
       const DEFAULT_BRANCHES = [
-        { id: 'b1', name: 'Main Branch (Downtown)', address: '124 Market St, Yangon', register: 'Register #1' },
-        { id: 'b2', name: 'Branch 2 (Uptown)', address: '450 Pine Ave, Yangon', register: 'Register #1' },
-        { id: 'b3', name: 'Branch 3 (Riverside)', address: '88 River Rd, Mandalay', register: 'Register #2' }
+        { id: 'b1', name: 'Branch 1', address: 'Main Store', register: 'Register #1' },
+        { id: 'b2', name: 'Branch 2', address: 'Second Store', register: 'Register #1' }
       ];
       const TAX_RATE = 0.05;
 
@@ -1991,6 +2147,14 @@
         notes: [],
         reorderTasks: [],
         priceUpdates: [],
+        sharedPrices: [],
+        autoApplySharedSell: false,
+        accounts: [],
+        activeAccount: null,
+        chatMessages: [],
+        pendingOutbox: [],
+        activeChatChannel: 'all',
+        chatLastReadAt: 0,
         restocks: [],
         expenses: [],
         restockRange: 'today',
@@ -2019,6 +2183,7 @@
           navInventory: 'Inventory',
           navRestock: 'Restock',
           navPrices: 'Price List',
+          navChat: 'Chat',
           navSales: 'Sales',
           branchesBtn: 'Branches',
           allBranches: 'All Branches',
@@ -2101,6 +2266,7 @@
           navInventory: 'ကုန်ပစ္စည်းစာရင်း',
           navRestock: 'ပစ္စည်းဖြည့်',
           navPrices: 'ဈေးနှုန်းစာရင်း',
+          navChat: 'မက်ဆေ့ချ်',
           navSales: 'အရောင်းမှတ်တမ်း',
           branchesBtn: 'ဆိုင်ခွဲများ',
           allBranches: 'ဆိုင်ခွဲအားလုံး',
@@ -2210,6 +2376,7 @@
         setText('[data-nav="inventory"] span', dict.navInventory);
         setText('[data-nav="restock"] span', dict.navRestock);
         setText('[data-nav="prices"] span', dict.navPrices);
+        setText('[data-nav="chat"] span', dict.navChat);
         setText('[data-nav="history"] span', dict.navSales);
         setText('#manage-branches-btn-mobile', dict.branchesBtn);
 
@@ -2336,6 +2503,10 @@
             state = { ...state, ...parsed };
             state.reorderTasks = Array.isArray(state.reorderTasks) ? state.reorderTasks : [];
             state.priceUpdates = Array.isArray(state.priceUpdates) ? state.priceUpdates : [];
+            state.sharedPrices = Array.isArray(state.sharedPrices) ? state.sharedPrices : [];
+            state.accounts = Array.isArray(state.accounts) ? state.accounts : [];
+            state.chatMessages = Array.isArray(state.chatMessages) ? state.chatMessages : [];
+            state.pendingOutbox = Array.isArray(state.pendingOutbox) ? state.pendingOutbox : [];
             state.restocks = Array.isArray(state.restocks) ? state.restocks : [];
             state.expenses = Array.isArray(state.expenses) ? state.expenses : [];
             state.categories = Array.isArray(state.categories) && state.categories.length > 0 ? state.categories : [...DEFAULT_CATEGORIES];
@@ -2372,6 +2543,13 @@
             notes: state.notes,
             reorderTasks: state.reorderTasks,
             priceUpdates: state.priceUpdates,
+            sharedPrices: state.sharedPrices,
+            autoApplySharedSell: state.autoApplySharedSell,
+            accounts: state.accounts,
+            activeAccount: state.activeAccount,
+            chatMessages: state.chatMessages,
+            pendingOutbox: state.pendingOutbox,
+            chatLastReadAt: state.chatLastReadAt,
             restocks: state.restocks,
             expenses: state.expenses,
             sales: state.sales
@@ -3646,6 +3824,7 @@
         document.getElementById('view-inventory').classList.toggle('hidden', state.view !== 'inventory');
         document.getElementById('view-restock')?.classList.toggle('hidden', state.view !== 'restock');
         document.getElementById('view-prices')?.classList.toggle('hidden', state.view !== 'prices');
+        document.getElementById('view-chat')?.classList.toggle('hidden', state.view !== 'chat');
         document.getElementById('view-history').classList.toggle('hidden', state.view !== 'history');
 
         const lowCount = state.products.filter(p => p.stock <= getLowThreshold(p)).length;
@@ -3680,6 +3859,31 @@
         }
         const soundBtn = document.getElementById('sound-toggle-btn');
         soundBtn.innerHTML = `<i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
+
+        const accBtnAv = document.getElementById('account-btn-avatar');
+        const accBtnHd = document.getElementById('account-btn-handle');
+        if (accBtnAv && accBtnHd) {
+          if (state.activeAccount) {
+            accBtnAv.textContent = state.activeAccount.avatar || '🏪';
+            accBtnHd.textContent = '@' + state.activeAccount.handle;
+          } else {
+            accBtnAv.textContent = '👤';
+            accBtnHd.textContent = 'Sign In';
+          }
+        }
+        const unreadBadge = document.getElementById('chat-unread-badge');
+        if (unreadBadge) {
+          const myHandle = state.activeAccount ? state.activeAccount.handle : '';
+          const unreadCount = (state.chatMessages || []).filter(m =>
+            m.tsNum > (state.chatLastReadAt || 0) && m.senderHandle !== myHandle && state.view !== 'chat'
+          ).length;
+          if (unreadCount > 0) {
+            unreadBadge.textContent = String(unreadCount);
+            unreadBadge.classList.remove('hidden');
+          } else {
+            unreadBadge.classList.add('hidden');
+          }
+        }
 
         const branchOptions = state.branches.map(b =>
           `<option value="${escapeHtml(b.id)}" ${b.id === state.activeBranchId ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
@@ -4630,6 +4834,7 @@
         if (state.view === 'inventory') renderInventory();
         if (state.view === 'restock') renderRestock();
         if (state.view === 'prices') renderPriceUpdates();
+        if (state.view === 'chat') renderChatView();
         if (state.view === 'history') renderHistory();
         if (window.lucide) {
           window.lucide.createIcons();
@@ -6251,10 +6456,11 @@
             return `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${active ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'}">
                 <div class="min-w-0">
-                  <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(b.name)}</div>
+                  <input type="text" data-branch-name-inp="${b.id}" value="${escapeHtml(b.name)}" class="w-full px-2 py-0.5 text-sm font-semibold text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                   <div class="text-[11px] text-slate-500 truncate">${escapeHtml(b.address)} • ${escapeHtml(b.register)}</div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-rename-branch="${b.id}" class="px-2 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer" title="Rename branch">Rename</button>
                   <button type="button" data-select-branch="${b.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'} cursor-pointer">
                     ${active ? 'Active' : 'Use'}
                   </button>
@@ -6300,6 +6506,21 @@
             renderBranchList();
             renderAll();
             showToast(`Switched to ${getActiveBranch().name}`, 'info');
+            return;
+          }
+          const ren = e.target.closest('[data-rename-branch]');
+          if (ren) {
+            const bid = ren.dataset.renameBranch;
+            const inp = document.querySelector(`[data-branch-name-inp="${bid}"]`);
+            const newName = inp ? inp.value.trim() : '';
+            const br = state.branches.find(x => x.id === bid);
+            if (!newName || !br) return;
+            br.name = newName;
+            saveState();
+            syncBranchesToCloud();
+            renderBranchList();
+            renderAll();
+            showToast(`Renamed branch to ${newName}`, 'success');
             return;
           }
           const del = e.target.closest('[data-del-branch]');
@@ -6762,7 +6983,611 @@
         document.body.classList.add('no-tailwind');
       }
 
+      // ==================== FIREBASE CLOUD SYNC, ACCOUNTS & CHAT ====================
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDbV84qHs3gihXvCuY0CH6fIhsidSkDVR8",
+        authDomain: "nilarwin-pos-b33d9.firebaseapp.com",
+        projectId: "nilarwin-pos-b33d9",
+        storageBucket: "nilarwin-pos-b33d9.firebasestorage.app",
+        messagingSenderId: "388878674674",
+        appId: "1:388878674674:web:45d980112ac08d04f43e6b"
+      };
+      let fbDb = null;
+      let fbAuth = null;
+      let fbUnsubs = [];
+
+      function cleanHandle(raw) {
+        return String(raw || '').trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      }
+
+      function handleToAuthEmail(raw) {
+        const str = String(raw || '').trim().toLowerCase();
+        if (str.includes('@') && !str.startsWith('@')) return str;
+        const h = cleanHandle(str);
+        return h ? `${h}@nilarwin.pos` : '';
+      }
+
+      function detachFirestoreListeners() {
+        fbUnsubs.forEach(fn => { try { if (typeof fn === 'function') fn(); } catch (_) {} });
+        fbUnsubs = [];
+      }
+
+      function updateFbConnBadge(isAuthed) {
+        const badge = document.getElementById('fb-conn-badge');
+        if (!badge) return;
+        if (isAuthed) {
+          badge.textContent = 'Authenticated';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        } else {
+          badge.textContent = 'Sign In Required';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        }
+      }
+
+      function attachFirestoreListeners() {
+        detachFirestoreListeners();
+        if (!fbDb) return;
+
+        fbUnsubs.push(fbDb.collection('nilarwin_meta').doc('branches').onSnapshot((doc) => {
+          if (doc.exists && Array.isArray(doc.data().branches) && doc.data().branches.length > 0) {
+            state.branches = doc.data().branches;
+            saveState();
+            renderNavigation();
+            if (state.view === 'chat') renderChatView();
+          }
+        }, () => {}));
+
+        fbUnsubs.push(fbDb.collection('nilarwin_accounts').onSnapshot((snap) => {
+          const remote = [];
+          snap.forEach(d => {
+            const data = d.data();
+            if (data && data.handle) {
+              const { password, ...safeAcc } = data;
+              remote.push(safeAcc);
+            }
+          });
+          if (remote.length > 0) {
+            const map = new Map((state.accounts || []).map(a => [a.handle, { handle: a.handle, displayName: a.displayName, branchId: a.branchId, avatar: a.avatar, uid: a.uid || '' }]));
+            remote.forEach(a => map.set(a.handle, a));
+            state.accounts = Array.from(map.values());
+            saveState();
+            renderAccountModal();
+            if (state.view === 'chat') renderChatView();
+          }
+        }, () => {}));
+
+        fbUnsubs.push(fbDb.collection('nilarwin_shared_prices').orderBy('updatedAt', 'desc').limit(100).onSnapshot((snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          state.sharedPrices = list;
+          if (state.autoApplySharedSell) {
+            let changed = 0;
+            list.forEach(sp => {
+              const match = state.products.find(p =>
+                (sp.barcode && p.barcode === sp.barcode) ||
+                (sp.name && getProdName(p).toLowerCase() === sp.name.toLowerCase())
+              );
+              if (match && sp.sellPrice > 0 && Math.round(match.price) !== Math.round(sp.sellPrice)) {
+                match.price = Math.round(sp.sellPrice);
+                changed += 1;
+              }
+            });
+            if (changed > 0) renderAll();
+          }
+          saveState();
+          if (state.view === 'prices') renderSharedPricesFeed();
+        }, () => {}));
+
+        fbUnsubs.push(fbDb.collection('nilarwin_messages').orderBy('tsNum', 'asc').limit(200).onSnapshot((snap) => {
+          const msgs = [];
+          snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+          state.chatMessages = msgs;
+          if (state.view === 'chat') {
+            state.chatLastReadAt = Date.now();
+            renderChatView();
+          }
+          saveState();
+          renderNavigation();
+        }, () => {}));
+
+        flushPendingOutbox();
+      }
+
+      function initFirebaseSync() {
+        try {
+          if (!window.firebase || !window.firebase.firestore || !window.firebase.auth) return;
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+          }
+          fbDb = window.firebase.firestore();
+          fbAuth = window.firebase.auth();
+          try { fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (_) {}
+
+          fbAuth.onAuthStateChanged(async (user) => {
+            updateFbConnBadge(!!user);
+            if (user) {
+              attachFirestoreListeners();
+              if (!state.activeAccount && user.email) {
+                const h = cleanHandle(user.email.split('@')[0]);
+                try {
+                  const doc = await fbDb.collection('nilarwin_accounts').doc(h).get();
+                  if (doc.exists) {
+                    const data = doc.data();
+                    state.activeAccount = { handle: data.handle, displayName: data.displayName, branchId: data.branchId, avatar: data.avatar };
+                    if (data.branchId && state.branches.some(b => b.id === data.branchId)) {
+                      state.activeBranchId = data.branchId;
+                    }
+                    saveState();
+                    renderAll();
+                  }
+                } catch (_) {}
+              }
+            } else {
+              detachFirestoreListeners();
+            }
+          });
+        } catch (_) {}
+      }
+
+      function syncBranchesToCloud() {
+        if (!fbDb || !navigator.onLine) return;
+        fbDb.collection('nilarwin_meta').doc('branches').set({
+          branches: state.branches,
+          updatedAt: new Date().toISOString()
+        }).catch(() => {});
+      }
+
+      function publishSellingPricesToCloud(items) {
+        if (!fbDb || !navigator.onLine) {
+          showToast('Saved locally (will sync when online)', 'info');
+          return;
+        }
+        const actor = state.activeAccount ? '@' + state.activeAccount.handle : 'Local';
+        const branchName = getActiveBranch().name;
+        const batch = fbDb.batch();
+        items.forEach(p => {
+          const docId = (p.barcode || p.name || p.id).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+          const ref = fbDb.collection('nilarwin_shared_prices').doc(docId);
+          batch.set(ref, {
+            name: getProdName(p),
+            nameMy: p.nameMy || '',
+            barcode: p.barcode || '',
+            unit: p.unit || 'each',
+            sellPrice: Math.round(p.price),
+            updatedByHandle: actor,
+            updatedByBranch: branchName,
+            updatedAt: new Date().toISOString()
+          });
+        });
+        batch.commit().then(() => {
+          showToast(`Shared ${items.length} selling price(s) with all branches`, 'success');
+        }).catch(() => {
+          showToast('Could not reach Firestore (check rules/internet)', 'warning');
+        });
+      }
+
+      function flushPendingOutbox() {
+        if (!fbDb || !navigator.onLine || !(state.pendingOutbox || []).length) return;
+        const queue = [...state.pendingOutbox];
+        state.pendingOutbox = [];
+        saveState();
+        queue.forEach(msg => {
+          fbDb.collection('nilarwin_messages').doc(msg.id).set(msg).catch(() => {
+            state.pendingOutbox.push(msg);
+            saveState();
+          });
+        });
+      }
+
+      function renderSharedPricesFeed() {
+        const el = document.getElementById('shared-prices-feed');
+        if (!el) return;
+        const autoEl = document.getElementById('auto-sync-sell-toggle');
+        if (autoEl) autoEl.checked = !!state.autoApplySharedSell;
+
+        const list = state.sharedPrices || [];
+        if (list.length === 0) {
+          el.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">No shared selling prices yet. Tap "Publish My Selling Prices" to share your selling prices with other branches.</div>`;
+          return;
+        }
+        el.innerHTML = list.map(sp => `
+          <div class="p-2.5 rounded-xl bg-emerald-50/50 border border-emerald-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(sp.name)} <span class="text-slate-500 font-normal">(${escapeHtml(unitShort(sp.unit || 'each'))})</span></div>
+              <div class="text-xs font-extrabold text-emerald-700">${fmtMoney(sp.sellPrice)}</div>
+              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(sp.updatedByBranch || '')} · ${escapeHtml(sp.updatedByHandle || '')}</div>
+            </div>
+            <button type="button" data-apply-shared-sell="${escapeHtml(sp.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0 cursor-pointer">Apply</button>
+          </div>
+        `).join('');
+      }
+
+      function renderAccountModal() {
+        const profCard = document.getElementById('account-profile-card');
+        if (profCard) {
+          if (state.activeAccount) {
+            profCard.classList.remove('hidden');
+            const br = state.branches.find(b => b.id === state.activeAccount.branchId) || getActiveBranch();
+            document.getElementById('acc-prof-avatar').textContent = state.activeAccount.avatar || '🏪';
+            document.getElementById('acc-prof-name').textContent = state.activeAccount.displayName || state.activeAccount.handle;
+            document.getElementById('acc-prof-meta').textContent = `@${state.activeAccount.handle} • ${br.name}`;
+          } else {
+            profCard.classList.add('hidden');
+          }
+        }
+        const brSel = document.getElementById('acc-signup-branch');
+        if (brSel) {
+          brSel.innerHTML = state.branches.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+          brSel.value = state.activeBranchId;
+        }
+        const chipsEl = document.getElementById('saved-accounts-chips');
+        if (chipsEl) {
+          const accs = state.accounts || [];
+          if (accs.length === 0) {
+            chipsEl.innerHTML = `<span class="text-xs text-slate-400">No saved accounts yet. Create one above.</span>`;
+          } else {
+            chipsEl.innerHTML = accs.map(a => {
+              const active = state.activeAccount && state.activeAccount.handle === a.handle;
+              const br = state.branches.find(b => b.id === a.branchId);
+              return `<button type="button" data-switch-acc="${escapeHtml(a.handle)}" class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${escapeHtml(a.avatar || '🏪')} @${escapeHtml(a.handle)}${br ? ' (' + escapeHtml(br.name) + ')' : ''}</button>`;
+            }).join('');
+          }
+        }
+      }
+
+      function getDmChannelId(h1, h2) {
+        return 'dm_' + [h1, h2].sort().join('__');
+      }
+
+      function renderChatView() {
+        state.chatLastReadAt = Date.now();
+        const myHandle = state.activeAccount ? state.activeAccount.handle : 'guest';
+        const contactsEl = document.getElementById('chat-contacts-list');
+        if (contactsEl) {
+          const others = (state.accounts || []).filter(a => a.handle !== myHandle);
+          const allActive = state.activeChatChannel === 'all';
+          contactsEl.innerHTML = `
+            <button type="button" data-chat-chan="all" class="w-full text-left p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer ${allActive ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+              <span class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-base shrink-0">📢</span>
+              <div class="min-w-0">
+                <div class="font-bold text-xs text-slate-900">All Branches Group Chat</div>
+                <div class="text-[11px] text-slate-500">Broadcast to all shops</div>
+              </div>
+            </button>
+          ` + others.map(a => {
+            const chanId = getDmChannelId(myHandle, a.handle);
+            const active = state.activeChatChannel === chanId;
+            const br = state.branches.find(b => b.id === a.branchId);
+            return `
+              <button type="button" data-chat-chan="${escapeHtml(chanId)}" data-chat-title="${escapeHtml(a.displayName || '@' + a.handle)}" class="w-full text-left p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer ${active ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+                <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-base shrink-0">${escapeHtml(a.avatar || '🏪')}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(a.displayName || a.handle)} <span class="text-emerald-700 font-normal">@${escapeHtml(a.handle)}</span></div>
+                  <div class="text-[11px] text-slate-500 truncate">${escapeHtml(br ? br.name : 'Branch')}</div>
+                </div>
+              </button>
+            `;
+          }).join('');
+        }
+
+        const chan = state.activeChatChannel || 'all';
+        const titleEl = document.getElementById('chat-thread-title');
+        if (titleEl && chan === 'all') titleEl.textContent = 'All Branches Group Chat';
+
+        const listEl = document.getElementById('chat-messages-list');
+        if (!listEl) return;
+        const allMsgs = [...(state.chatMessages || []), ...(state.pendingOutbox || [])]
+          .filter(m => (m.channel || 'all') === chan)
+          .sort((a, b) => (a.tsNum || 0) - (b.tsNum || 0));
+
+        if (allMsgs.length === 0) {
+          listEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-12">No messages yet. Say hello or tap 🏷️ Price to share a selling price!</div>`;
+          return;
+        }
+        listEl.innerHTML = allMsgs.map(m => {
+          const isMe = m.senderHandle === myHandle;
+          const dt = new Date(m.tsNum || Date.now());
+          const priceCard = m.priceCard ? `
+            <div class="mt-1.5 p-2 rounded-lg ${isMe ? 'bg-emerald-700/60 text-white' : 'bg-emerald-50 border border-emerald-200 text-slate-900'} space-y-1">
+              <div class="text-xs font-bold">${escapeHtml(m.priceCard.name)} (${escapeHtml(unitShort(m.priceCard.unit || 'each'))})</div>
+              <div class="text-sm font-extrabold">${fmtMoney(m.priceCard.sellPrice)}</div>
+              ${!isMe ? `<button type="button" data-chat-apply-price="${escapeHtml(m.priceCard.name)}" data-chat-apply-val="${Number(m.priceCard.sellPrice)}" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer">Apply Selling Price</button>` : ''}
+            </div>
+          ` : '';
+          return `
+            <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[82%] rounded-2xl px-3.5 py-2 shadow-2xs ${isMe ? 'bg-emerald-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-900 rounded-bl-xs'}">
+                <div class="text-[10px] font-bold ${isMe ? 'text-emerald-100' : 'text-slate-500'}">
+                  ${escapeHtml(m.senderAvatar || '🏪')} @${escapeHtml(m.senderHandle || 'guest')} · ${escapeHtml(m.senderBranch || '')}
+                </div>
+                ${m.text ? `<div class="text-sm mt-0.5 break-words">${escapeHtml(m.text)}</div>` : ''}
+                ${priceCard}
+                <div class="text-[10px] mt-1 ${isMe ? 'text-emerald-100/80 text-right' : 'text-slate-400'}">
+                  ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${m.queued ? ' · Queued offline' : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+
+      function bindV18Events() {
+        document.getElementById('account-btn')?.addEventListener('click', () => {
+          renderAccountModal();
+          document.getElementById('account-modal').classList.remove('hidden');
+        });
+        document.getElementById('chat-open-account-btn')?.addEventListener('click', () => {
+          renderAccountModal();
+          document.getElementById('account-modal').classList.remove('hidden');
+        });
+        document.getElementById('account-modal-close')?.addEventListener('click', () => {
+          document.getElementById('account-modal').classList.add('hidden');
+        });
+        document.getElementById('acc-tab-signin')?.addEventListener('click', () => {
+          document.getElementById('account-signin-form').classList.remove('hidden');
+          document.getElementById('account-signup-form').classList.add('hidden');
+          document.getElementById('acc-tab-signin').className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer';
+          document.getElementById('acc-tab-signup').className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer';
+        });
+        document.getElementById('acc-tab-signup')?.addEventListener('click', () => {
+          document.getElementById('account-signup-form').classList.remove('hidden');
+          document.getElementById('account-signin-form').classList.add('hidden');
+          document.getElementById('acc-tab-signup').className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer';
+          document.getElementById('acc-tab-signin').className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer';
+        });
+        document.getElementById('account-signup-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const avatar = document.getElementById('acc-signup-avatar').value.trim() || '🏪';
+          const displayName = document.getElementById('acc-signup-name').value.trim();
+          const handle = cleanHandle(document.getElementById('acc-signup-handle').value);
+          const password = document.getElementById('acc-signup-pass').value;
+          const branchId = document.getElementById('acc-signup-branch').value || state.activeBranchId;
+          if (!displayName || !handle || !password) {
+            showToast('Enter display name, @handle, and password', 'warning');
+            return;
+          }
+          if (password.length < 6) {
+            showToast('Password must be at least 6 characters', 'warning');
+            return;
+          }
+          if (!fbAuth || !navigator.onLine) {
+            showToast('Internet connection required to create account', 'warning');
+            return;
+          }
+          try {
+            const authEmail = handleToAuthEmail(handle);
+            const cred = await fbAuth.createUserWithEmailAndPassword(authEmail, password);
+            const acc = { handle, displayName, branchId, avatar, uid: cred.user.uid, updatedAt: new Date().toISOString() };
+            if (fbDb) {
+              await fbDb.collection('nilarwin_accounts').doc(handle).set(acc);
+            }
+            state.accounts = (state.accounts || []).filter(a => a.handle !== handle);
+            state.accounts.unshift(acc);
+            state.activeAccount = { handle, displayName, branchId, avatar };
+            state.activeBranchId = branchId;
+            saveState();
+            renderAccountModal();
+            renderAll();
+            document.getElementById('account-modal').classList.add('hidden');
+            showToast(`Signed in as @${handle}`, 'success');
+          } catch (err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/email-already-in-use') showToast('That @handle is already taken. Try Sign In.', 'error');
+            else if (code === 'auth/weak-password') showToast('Password must be at least 6 characters', 'warning');
+            else if (code === 'auth/operation-not-allowed') showToast('Enable Email/Password in Firebase Authentication first', 'error');
+            else showToast(err && err.message ? err.message : 'Could not create account', 'error');
+          }
+        });
+        document.getElementById('account-signin-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const handle = cleanHandle(document.getElementById('acc-signin-handle').value);
+          const password = document.getElementById('acc-signin-pass').value;
+          if (!handle || !password) {
+            showToast('Enter @handle and password', 'warning');
+            return;
+          }
+          if (!fbAuth || !navigator.onLine) {
+            showToast('Internet connection required to sign in', 'warning');
+            return;
+          }
+          try {
+            const authEmail = handleToAuthEmail(document.getElementById('acc-signin-handle').value);
+            const cred = await fbAuth.signInWithEmailAndPassword(authEmail, password);
+            let acc = (state.accounts || []).find(a => a.handle === handle);
+            if (fbDb) {
+              try {
+                const doc = await fbDb.collection('nilarwin_accounts').doc(handle).get();
+                if (doc.exists) acc = doc.data();
+              } catch (_) {}
+            }
+            if (!acc) {
+              acc = { handle, displayName: handle, branchId: state.activeBranchId, avatar: '🏪', uid: cred.user.uid, updatedAt: new Date().toISOString() };
+              if (fbDb) fbDb.collection('nilarwin_accounts').doc(handle).set(acc).catch(() => {});
+            }
+            const { password: _drop, ...safeAcc } = acc;
+            state.accounts = (state.accounts || []).filter(a => a.handle !== handle);
+            state.accounts.unshift(safeAcc);
+            state.activeAccount = { handle: safeAcc.handle, displayName: safeAcc.displayName, branchId: safeAcc.branchId, avatar: safeAcc.avatar };
+            if (safeAcc.branchId && state.branches.some(b => b.id === safeAcc.branchId)) {
+              state.activeBranchId = safeAcc.branchId;
+            }
+            document.getElementById('acc-signin-pass').value = '';
+            saveState();
+            renderAccountModal();
+            renderAll();
+            document.getElementById('account-modal').classList.add('hidden');
+            showToast(`Welcome back, @${safeAcc.handle}`, 'success');
+          } catch (err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') {
+              showToast('Invalid @handle or password', 'error');
+            } else if (code === 'auth/operation-not-allowed') {
+              showToast('Enable Email/Password in Firebase Authentication first', 'error');
+            } else {
+              showToast(err && err.message ? err.message : 'Sign in failed', 'error');
+            }
+          }
+        });
+        document.getElementById('account-signout-btn')?.addEventListener('click', async () => {
+          try { if (fbAuth) await fbAuth.signOut(); } catch (_) {}
+          state.activeAccount = null;
+          saveState();
+          renderAccountModal();
+          renderAll();
+          showToast('Signed out', 'info');
+        });
+        document.getElementById('saved-accounts-chips')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-switch-acc]');
+          if (!btn) return;
+          const acc = (state.accounts || []).find(a => a.handle === btn.dataset.switchAcc);
+          if (!acc) return;
+          const currentEmail = fbAuth && fbAuth.currentUser ? (fbAuth.currentUser.email || '').toLowerCase() : '';
+          if (currentEmail === handleToAuthEmail(acc.handle)) {
+            state.activeAccount = { handle: acc.handle, displayName: acc.displayName, branchId: acc.branchId, avatar: acc.avatar };
+            if (acc.branchId && state.branches.some(b => b.id === acc.branchId)) {
+              state.activeBranchId = acc.branchId;
+            }
+            saveState();
+            renderAccountModal();
+            renderAll();
+            document.getElementById('account-modal').classList.add('hidden');
+            showToast(`Switched to @${acc.handle}`, 'success');
+            return;
+          }
+          document.getElementById('acc-tab-signin')?.click();
+          const hInput = document.getElementById('acc-signin-handle');
+          const pInput = document.getElementById('acc-signin-pass');
+          if (hInput) hInput.value = '@' + acc.handle;
+          if (pInput) { pInput.value = ''; pInput.focus(); }
+          showToast(`Enter password for @${acc.handle}`, 'info');
+        });
+
+        document.getElementById('pu-sync-sell-btn')?.addEventListener('click', () => {
+          if (state.products.length === 0) {
+            showToast('Add products first to publish selling prices', 'info');
+            return;
+          }
+          publishSellingPricesToCloud(state.products);
+        });
+        document.getElementById('auto-sync-sell-toggle')?.addEventListener('change', (e) => {
+          state.autoApplySharedSell = e.target.checked;
+          saveState();
+          showToast(state.autoApplySharedSell ? 'Auto-apply incoming selling prices ON' : 'Auto-apply OFF', 'info');
+        });
+        document.getElementById('shared-prices-feed')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-apply-shared-sell]');
+          if (!btn) return;
+          const sp = (state.sharedPrices || []).find(x => x.id === btn.dataset.applySharedSell);
+          if (!sp) return;
+          const match = state.products.find(p =>
+            (sp.barcode && p.barcode === sp.barcode) ||
+            (sp.name && getProdName(p).toLowerCase() === sp.name.toLowerCase())
+          );
+          if (!match) {
+            showToast(`"${sp.name}" is not in your branch catalog yet`, 'info');
+            return;
+          }
+          match.price = Math.round(sp.sellPrice);
+          saveState();
+          renderAll();
+          showToast(`Updated selling price for ${getProdName(match)} to ${fmtMoney(match.price)}`, 'success');
+        });
+
+        document.getElementById('chat-contacts-list')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-chat-chan]');
+          if (!btn) return;
+          state.activeChatChannel = btn.dataset.chatChan;
+          const titleEl = document.getElementById('chat-thread-title');
+          if (titleEl) titleEl.textContent = btn.dataset.chatTitle || 'All Branches Group Chat';
+          renderChatView();
+          if (window.lucide) window.lucide.createIcons();
+        });
+        const sendChatMessage = (text, priceCard = null) => {
+          if (!state.activeAccount) {
+            renderAccountModal();
+            document.getElementById('account-modal').classList.remove('hidden');
+            showToast('Sign in or create a branch account to chat', 'info');
+            return;
+          }
+          const br = getActiveBranch();
+          const msg = {
+            id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            channel: state.activeChatChannel || 'all',
+            senderHandle: state.activeAccount.handle,
+            senderAvatar: state.activeAccount.avatar || '🏪',
+            senderBranch: br.name,
+            text: text || '',
+            priceCard: priceCard || null,
+            tsNum: Date.now(),
+            queued: !navigator.onLine || !fbDb
+          };
+          if (fbDb && navigator.onLine) {
+            fbDb.collection('nilarwin_messages').doc(msg.id).set({ ...msg, queued: false }).catch(() => {
+              state.pendingOutbox.push(msg);
+              saveState();
+              renderChatView();
+            });
+          } else {
+            state.pendingOutbox.push(msg);
+            saveState();
+            renderChatView();
+          }
+        };
+        document.getElementById('chat-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('chat-message-input');
+          const txt = inp.value.trim();
+          if (!txt) return;
+          inp.value = '';
+          sendChatMessage(txt, null);
+        });
+        document.getElementById('chat-share-price-btn')?.addEventListener('click', () => {
+          if (state.products.length === 0) {
+            showToast('No products in catalog to share', 'info');
+            return;
+          }
+          const sel = document.getElementById('chat-price-product-sel');
+          sel.innerHTML = state.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(getProdName(p))} — ${fmtMoney(p.price)}</option>`).join('');
+          document.getElementById('chat-price-picker').classList.remove('hidden');
+        });
+        document.getElementById('chat-send-price-cancel')?.addEventListener('click', () => {
+          document.getElementById('chat-price-picker').classList.add('hidden');
+        });
+        document.getElementById('chat-send-price-confirm')?.addEventListener('click', () => {
+          const pid = document.getElementById('chat-price-product-sel').value;
+          const prod = state.products.find(p => p.id === pid);
+          document.getElementById('chat-price-picker').classList.add('hidden');
+          if (prod) {
+            sendChatMessage('Selling price update:', {
+              name: getProdName(prod),
+              unit: prod.unit || 'each',
+              sellPrice: Math.round(prod.price)
+            });
+          }
+        });
+        document.getElementById('chat-messages-list')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-chat-apply-price]');
+          if (!btn) return;
+          const pName = btn.dataset.chatApplyPrice;
+          const pVal = Math.round(parseFloat(btn.dataset.chatApplyVal) || 0);
+          const match = state.products.find(p => getProdName(p).toLowerCase() === pName.toLowerCase());
+          if (!match) {
+            showToast(`"${pName}" is not in your branch catalog yet`, 'info');
+            return;
+          }
+          match.price = pVal;
+          saveState();
+          renderAll();
+          showToast(`Applied selling price ${fmtMoney(pVal)} to ${getProdName(match)}`, 'success');
+        });
+        window.addEventListener('online', flushPendingOutbox);
+      }
+
       // Init
+      loadState();
+      bindV18Events();
+      initFirebaseSync();      // Init
       loadState();
       bindEvents();
       updateClock();
