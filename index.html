@@ -19,6 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -142,10 +143,11 @@
 
       <!-- Utility Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <span id="network-status-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-emerald-300">
-          <span id="network-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="network-status-text">Online</span>
-        </span>
+        <button id="network-status-pill" type="button" title="Offline-First Mode / Optional Online Sync" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[11px] font-semibold text-amber-300 cursor-pointer transition-colors">
+          <span id="network-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="network-status-text">Offline</span>
+          <span id="sync-pending-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950">0</span>
+        </button>
         <button id="account-btn" type="button" title="Branch Account &amp; Cloud Sync" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors border border-slate-700/70 cursor-pointer max-w-[125px]">
           <span id="account-btn-avatar">👤</span>
           <span id="account-btn-handle" class="truncate">Sign In</span>
@@ -1422,12 +1424,28 @@
         <div id="saved-accounts-chips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
-      <div class="border-t border-slate-100 pt-3 space-y-1.5">
+      <div class="border-t border-slate-100 pt-3 space-y-2.5">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-bold text-slate-700">Cloud Sync (Firebase Auth + Firestore)</span>
-          <span id="fb-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Sign In Required</span>
+          <span class="font-bold text-slate-700">Offline-First &amp; Optional Online Sync</span>
+          <span id="fb-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Offline-First</span>
         </div>
-        <div id="fb-project-label" class="text-[11px] text-slate-500 font-mono">Project: nilarwin-pos-b33d9</div>
+        <label class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 cursor-pointer select-none">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">Enable Online Sync (Firebase)</div>
+            <div class="text-[10px] text-slate-500">OFF = 100% local, zero background data</div>
+          </div>
+          <input id="online-sync-toggle" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0" />
+        </label>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="sync-queue-summary" class="text-[11px] font-medium text-slate-600">All changes saved locally</div>
+            <div id="sync-last-time" class="text-[10px] text-slate-400">Last synced: Never</div>
+          </div>
+          <button id="sync-now-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+            Sync Now
+          </button>
+        </div>
+        <div id="fb-project-label" class="text-[10px] text-slate-400 font-mono">Project: nilarwin-pos-b33d9</div>
       </div>
     </div>
   </div>
@@ -1564,8 +1582,9 @@
             <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-600"></i>
             <span id="dev-backup-heading" class="font-bold text-sm text-slate-900">Offline Data Backup</span>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Local Storage</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Offline-First</span>
         </div>
+        <p class="text-[11px] text-slate-500 leading-snug">Sales, stock, cost prices, and catalog are always stored locally on this device first. Export JSON anytime for a manual backup.</p>
         <div class="grid grid-cols-2 gap-2">
           <button id="export-backup-btn" type="button" class="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
             <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i>
@@ -1598,6 +1617,10 @@
         <div class="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-emerald-400/90 shadow-[0_0_8px_#34d399]"></div>
       </div>
       <p id="camera-scan-status" class="text-xs text-slate-600 text-center">Point camera at a barcode...</p>
+      <form id="camera-manual-form" class="flex gap-2 pt-1 border-t border-slate-100">
+        <input id="camera-manual-input" type="text" autocomplete="off" placeholder="Or type barcode / PLU..." class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="submit" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer">Add</button>
+      </form>
     </div>
   </div>
 
@@ -2166,6 +2189,10 @@
         priceUpdates: [],
         sharedPrices: [],
         autoApplySharedSell: false,
+        onlineSyncEnabled: false,
+        pendingPriceSync: [],
+        pendingBranchSync: false,
+        lastSyncAt: null,
         accounts: [],
         activeAccount: null,
         chatMessages: [],
@@ -2382,12 +2409,7 @@
         };
         const langBtn = document.getElementById('lang-toggle-btn');
         if (langBtn) langBtn.textContent = state.lang === 'my' ? 'မြန်မာ / EN' : 'EN / မြန်မာ';
-        const netTxt = document.getElementById('network-status-text');
-        if (netTxt) {
-          netTxt.textContent = navigator.onLine
-            ? (state.lang === 'my' ? 'အွန်လိုင်း' : 'Online')
-            : (state.lang === 'my' ? 'အော့ဖ်လိုင်း' : 'Offline');
-        }
+        if (typeof updateNetworkStatus === 'function') updateNetworkStatus();
 
         setText('[data-nav="register"] span', dict.navRegister);
         setText('[data-nav="inventory"] span', dict.navInventory);
@@ -2524,6 +2546,10 @@
             state.accounts = Array.isArray(state.accounts) ? state.accounts : [];
             state.chatMessages = Array.isArray(state.chatMessages) ? state.chatMessages : [];
             state.pendingOutbox = Array.isArray(state.pendingOutbox) ? state.pendingOutbox : [];
+            state.pendingPriceSync = Array.isArray(state.pendingPriceSync) ? state.pendingPriceSync : [];
+            state.pendingBranchSync = !!state.pendingBranchSync;
+            state.onlineSyncEnabled = typeof state.onlineSyncEnabled === 'boolean' ? state.onlineSyncEnabled : false;
+            state.lastSyncAt = state.lastSyncAt || null;
             state.restocks = Array.isArray(state.restocks) ? state.restocks : [];
             state.expenses = Array.isArray(state.expenses) ? state.expenses : [];
             state.categories = Array.isArray(state.categories) && state.categories.length > 0 ? state.categories : [...DEFAULT_CATEGORIES];
@@ -2562,6 +2588,10 @@
             priceUpdates: state.priceUpdates,
             sharedPrices: state.sharedPrices,
             autoApplySharedSell: state.autoApplySharedSell,
+            onlineSyncEnabled: state.onlineSyncEnabled,
+            pendingPriceSync: state.pendingPriceSync,
+            pendingBranchSync: state.pendingBranchSync,
+            lastSyncAt: state.lastSyncAt,
             accounts: state.accounts,
             activeAccount: state.activeAccount,
             chatMessages: state.chatMessages,
@@ -2709,7 +2739,7 @@
 
         if (prod.stock <= 0) {
           playBeep('error');
-          showToast(`${prod.name} is out of stock`, 'error');
+          showToast(`${getProdName(prod)} is out of stock — restock in Inventory`, 'error');
           return;
         }
 
@@ -2747,7 +2777,7 @@
         if (!prod) return;
         if (prod.stock <= 0) {
           playBeep('error');
-          showToast(`${prod.name} is out of stock`, 'error');
+          showToast(`${getProdName(prod)} is out of stock — restock in Inventory`, 'error');
           return;
         }
         if (isWeightedUnit(prod.unit)) {
@@ -4020,7 +4050,7 @@
                 : `<span class="text-[11px] text-slate-400 font-medium">${p.stock} left</span>`;
 
             return `
-              <button type="button" data-add-product="${p.id}" ${outOfStock ? 'disabled' : ''} class="group text-left bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs hover:border-emerald-400 hover:shadow-md transition flex flex-col justify-between gap-2.5 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer">
+              <button type="button" data-add-product="${p.id}" class="group text-left bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs hover:border-emerald-400 hover:shadow-md transition flex flex-col justify-between gap-2.5 cursor-pointer ${outOfStock ? 'opacity-60' : ''}">
                 <div class="flex items-start justify-between gap-2 w-full">
                   ${renderProdThumbHtml(p, 'w-11 h-11')}
                   ${stockBadge}
@@ -4981,12 +5011,12 @@
           searchInput.focus();
         });
 
-        document.getElementById('barcode-form').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const code = searchInput.value.trim().toLowerCase();
-          if (!code) return;
-          const exact = state.products.find(p => p.barcode.toLowerCase() === code) ||
-                        state.products.find(p => p.name.toLowerCase() === code || (p.nameMy && p.nameMy.toLowerCase() === code));
+        function processScannedOrEnteredCode(rawCode) {
+          const trimmed = String(rawCode || '').trim();
+          const code = trimmed.toLowerCase();
+          if (!code) return false;
+          const exact = state.products.find(p => String(p.barcode || '').toLowerCase() === code) ||
+                        state.products.find(p => String(p.name || '').toLowerCase() === code || (p.nameMy && String(p.nameMy).toLowerCase() === code));
           if (exact) {
             handleProductClick(exact.id);
             state.search = '';
@@ -4994,15 +5024,40 @@
             clearSearchBtn.classList.add('hidden');
             renderRegister();
             if (window.lucide) window.lucide.createIcons();
-          } else {
-            const matches = state.products.filter(p => p.name.toLowerCase().includes(code) || (p.nameMy && p.nameMy.toLowerCase().includes(code)));
-            if (matches.length === 1) {
-              handleProductClick(matches[0].id);
-            } else {
-              playBeep('error');
-              showToast(`No exact PLU/barcode match for "${searchInput.value.trim()}"`, 'warning');
-            }
+            return true;
           }
+          const matches = state.products.filter(p =>
+            String(p.name || '').toLowerCase().includes(code) ||
+            (p.nameMy && String(p.nameMy).toLowerCase().includes(code)) ||
+            String(p.barcode || '').toLowerCase().includes(code)
+          );
+          if (matches.length === 1) {
+            handleProductClick(matches[0].id);
+            state.search = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderRegister();
+            if (window.lucide) window.lucide.createIcons();
+            return true;
+          }
+          playBeep('error');
+          showToast(matches.length > 1 ? `Multiple matches for "${trimmed}" — tap item below` : `No match for "${trimmed}"`, 'warning');
+          return false;
+        }
+
+        document.getElementById('barcode-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = searchInput.value.trim();
+          if (!code) {
+            if (typeof openCameraScanner === 'function') {
+              openCameraScanner();
+            } else {
+              searchInput.focus();
+              showToast('Enter a PLU / barcode or tap Camera to scan', 'info');
+            }
+            return;
+          }
+          processScannedOrEnteredCode(code);
         });
 
         // Category pills delegation
@@ -5119,7 +5174,7 @@
             if (prod) {
               if (prod.stock <= 0) {
                 playBeep('error');
-                showToast(`${prod.name} is out of stock`, 'error');
+                showToast(`${getProdName(prod)} is out of stock — restock in Inventory`, 'error');
               } else {
                 openUnitModal(prod, prod.unit === 'pack' ? 'pack' : (prod.unit === 'carton' ? 'carton' : '1pc'), -1);
               }
@@ -6204,7 +6259,7 @@
           const savedProd = id
             ? state.products.find(p => p.id === id)
             : state.products[0];
-          if (savedProd && fbDb && fbAuth && fbAuth.currentUser && navigator.onLine) {
+          if (savedProd) {
             publishSellingPricesToCloud([savedProd], true);
           }
           saveState();
@@ -6931,15 +6986,34 @@
           }
         });
 
-        // Camera Barcode Scanner
+        // Camera Barcode Scanner (Native BarcodeDetector + ZXing JS fallback)
+        let zxingReader = null;
+        function handleCameraDetectedCode(codeVal) {
+          const clean = String(codeVal || '').trim();
+          if (!clean) return;
+          const lastEl = document.getElementById('last-scanned-value');
+          if (lastEl) lastEl.textContent = clean;
+          closeCameraScanner();
+          const match = state.products.find(p => String(p.barcode || '').toLowerCase() === clean.toLowerCase());
+          if (match) {
+            handleProductClick(match.id);
+            if (window.lucide) window.lucide.createIcons();
+          } else {
+            playBeep('error');
+            showToast(`Scanned "${clean}" (not in catalog)`, 'warning');
+          }
+        }
+
         async function openCameraScanner() {
           const modal = document.getElementById('camera-scan-modal');
           const video = document.getElementById('camera-video');
           const statusEl = document.getElementById('camera-scan-status');
+          const manualInp = document.getElementById('camera-manual-input');
+          if (manualInp) manualInp.value = '';
           modal.classList.remove('hidden');
 
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            statusEl.textContent = 'Camera requires HTTPS on mobile browser.';
+            statusEl.textContent = 'Camera requires HTTPS on mobile browser. Enter barcode/PLU below.';
             return;
           }
           try {
@@ -6947,32 +7021,30 @@
             video.srcObject = cameraStream;
 
             if ('BarcodeDetector' in window) {
-              const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128', 'qr_code'] });
+              const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
               statusEl.textContent = state.lang === 'my' ? 'ဘားကုဒ်ကို ကင်မရာရှေ့တွင် ချိန်ပါ...' : 'Point camera at a barcode...';
               cameraScanTimer = setInterval(async () => {
                 if (video.readyState < 2) return;
                 try {
                   const codes = await detector.detect(video);
                   if (codes.length > 0) {
-                    const codeVal = codes[0].rawValue;
-                    const lastEl = document.getElementById('last-scanned-value');
-                    if (lastEl) lastEl.textContent = codeVal;
-                    closeCameraScanner();
-                    const match = state.products.find(p => p.barcode.toLowerCase() === codeVal.toLowerCase());
-                    if (match) {
-                      handleProductClick(match.id);
-                    } else {
-                      playBeep('error');
-                      showToast(`Scanned "${codeVal}" (not in catalog)`, 'warning');
-                    }
+                    handleCameraDetectedCode(codes[0].rawValue);
                   }
                 } catch (_) {}
               }, 350);
+            } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+              statusEl.textContent = state.lang === 'my' ? 'ဘားကုဒ်ကို ကင်မရာရှေ့တွင် ချိန်ပါ...' : 'Point camera at a barcode...';
+              zxingReader = new window.ZXing.BrowserMultiFormatReader();
+              zxingReader.decodeFromVideoElement(video, (result) => {
+                if (result && result.getText) {
+                  handleCameraDetectedCode(result.getText());
+                }
+              });
             } else {
-              statusEl.textContent = 'Live BarcodeDetector not supported in this browser; use Chrome on Android or a Bluetooth/USB scanner.';
+              statusEl.textContent = 'Auto-scan unavailable offline in this browser; enter barcode/PLU below or use a USB/Bluetooth scanner.';
             }
           } catch (err) {
-            statusEl.textContent = 'Camera permission denied or unavailable.';
+            statusEl.textContent = 'Camera permission denied or unavailable. Enter barcode/PLU below.';
           }
         }
 
@@ -6981,13 +7053,26 @@
             clearInterval(cameraScanTimer);
             cameraScanTimer = null;
           }
+          if (zxingReader) {
+            try { zxingReader.reset(); } catch (_) {}
+            zxingReader = null;
+          }
           if (cameraStream) {
             cameraStream.getTracks().forEach(tr => tr.stop());
             cameraStream = null;
           }
+          const video = document.getElementById('camera-video');
+          if (video) video.srcObject = null;
           document.getElementById('camera-scan-modal').classList.add('hidden');
         }
 
+        document.getElementById('camera-manual-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('camera-manual-input')?.value.trim();
+          if (!val) return;
+          closeCameraScanner();
+          processScannedOrEnteredCode(val);
+        });
         document.getElementById('camera-scan-btn').addEventListener('click', openCameraScanner);
         document.getElementById('dev-open-camera-btn').addEventListener('click', () => {
           document.getElementById('devices-modal').classList.add('hidden');
@@ -7020,23 +7105,83 @@
         ta.remove();
       }
 
+      function getPendingSyncCount() {
+        return (state.pendingOutbox || []).length +
+          (state.pendingPriceSync || []).length +
+          (state.pendingBranchSync ? 1 : 0);
+      }
+
       function updateNetworkStatus() {
         const isOnline = navigator.onLine;
+        const syncOn = !!state.onlineSyncEnabled;
+        const pending = getPendingSyncCount();
         const dot = document.getElementById('network-status-dot');
         const txt = document.getElementById('network-status-text');
         const pill = document.getElementById('network-status-pill');
-        if (dot) dot.className = `w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-amber-400'}`;
-        if (txt) txt.textContent = isOnline
-          ? (state.lang === 'my' ? 'အွန်လိုင်း' : 'Online')
-          : (state.lang === 'my' ? 'အော့ဖ်လိုင်း' : 'Offline');
-        if (pill) {
-          pill.className = `hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/70 text-[11px] font-semibold ${isOnline ? 'text-emerald-300' : 'text-amber-300'}`;
+        const badge = document.getElementById('sync-pending-badge');
+        const isMy = state.lang === 'my';
+
+        let label, colorCls, dotCls;
+        if (!syncOn) {
+          label = isMy ? 'အော့ဖ်လိုင်း' : 'Offline';
+          colorCls = 'text-amber-300';
+          dotCls = 'bg-amber-400';
+        } else if (!isOnline) {
+          label = isMy ? 'စောင့်ဆိုင်း' : 'Queued';
+          colorCls = 'text-amber-300';
+          dotCls = 'bg-amber-400';
+        } else if (fbAuth && fbAuth.currentUser) {
+          label = isMy ? 'အွန်လိုင်း' : 'Synced';
+          colorCls = 'text-emerald-300';
+          dotCls = 'bg-emerald-400';
+        } else {
+          label = isMy ? 'ချိတ်ဆက်ရန်' : 'Online';
+          colorCls = 'text-sky-300';
+          dotCls = 'bg-sky-400';
         }
+
+        if (dot) dot.className = `w-2 h-2 rounded-full ${dotCls}`;
+        if (txt) txt.textContent = label;
+        if (pill) {
+          pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[11px] font-semibold cursor-pointer transition-colors ${colorCls}`;
+        }
+        if (badge) {
+          if (pending > 0) {
+            badge.textContent = String(pending);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        const queueSummary = document.getElementById('sync-queue-summary');
+        if (queueSummary) {
+          if (pending === 0) {
+            queueSummary.textContent = syncOn
+              ? (isMy ? 'အားလုံး ထပ်တူပြုပြီးပါပြီ' : 'All changes up to date')
+              : (isMy ? 'ဒေတာအားလုံး စက်ထဲတွင် သိမ်းထားပါသည်' : 'All changes saved locally');
+          } else {
+            queueSummary.textContent = isMy
+              ? `ပို့ရန် စောင့်နေသည်: ${pending} ခု`
+              : `Queued to sync: ${pending} item(s)`;
+          }
+        }
+        const lastEl = document.getElementById('sync-last-time');
+        if (lastEl) {
+          lastEl.textContent = state.lastSyncAt
+            ? `Last synced: ${new Date(state.lastSyncAt).toLocaleString()}`
+            : 'Last synced: Never';
+        }
+        const toggleEl = document.getElementById('online-sync-toggle');
+        if (toggleEl) toggleEl.checked = syncOn;
       }
 
       window.addEventListener('online', () => {
         updateNetworkStatus();
-        showToast(state.lang === 'my' ? 'အင်တာနက် ပြန်လည်ချိတ်ဆက်ပြီးပါပြီ' : 'Back online', 'success');
+        if (state.onlineSyncEnabled) {
+          showToast(state.lang === 'my' ? 'အင်တာနက် ပြန်လည်ချိတ်ဆက်ပြီးပါပြီ — Sync လုပ်နေပါသည်' : 'Back online — syncing queued changes', 'success');
+          if (typeof applySyncModeState === 'function') applySyncModeState(true);
+        }
       });
       window.addEventListener('offline', () => {
         updateNetworkStatus();
@@ -7115,8 +7260,14 @@
       function updateFbConnBadge(isAuthed) {
         const badge = document.getElementById('fb-conn-badge');
         if (!badge) return;
-        if (isAuthed) {
-          badge.textContent = 'Authenticated';
+        if (!state.onlineSyncEnabled) {
+          badge.textContent = 'Offline-First';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700';
+        } else if (!navigator.onLine) {
+          badge.textContent = 'Waiting for Internet';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        } else if (isAuthed) {
+          badge.textContent = 'Sync Active';
           badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
         } else {
           badge.textContent = 'Sign In Required';
@@ -7211,19 +7362,45 @@
         flushPendingOutbox();
       }
 
+      function applySyncModeState(showNotice = false) {
+        const isAuthed = !!(fbAuth && fbAuth.currentUser);
+        updateFbConnBadge(isAuthed);
+        updateNetworkStatus();
+        if (!fbDb) return;
+        if (!state.onlineSyncEnabled) {
+          detachFirestoreListeners();
+          try { fbDb.disableNetwork().catch(() => {}); } catch (_) {}
+          return;
+        }
+        try { fbDb.enableNetwork().catch(() => {}); } catch (_) {}
+        if (isAuthed && navigator.onLine) {
+          attachFirestoreListeners();
+          flushAllPendingSync(showNotice);
+        }
+      }
+
       function initFirebaseSync() {
         try {
-          if (!window.firebase || !window.firebase.firestore || !window.firebase.auth) return;
+          if (!window.firebase || !window.firebase.firestore || !window.firebase.auth) {
+            updateFbConnBadge(false);
+            updateNetworkStatus();
+            return;
+          }
           if (!window.firebase.apps.length) {
             window.firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
           }
           fbDb = window.firebase.firestore();
           fbAuth = window.firebase.auth();
           try { fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (_) {}
+          if (!state.onlineSyncEnabled) {
+            try { fbDb.disableNetwork().catch(() => {}); } catch (_) {}
+          }
 
           fbAuth.onAuthStateChanged(async (user) => {
             updateFbConnBadge(!!user);
-            if (user) {
+            updateNetworkStatus();
+            if (user && state.onlineSyncEnabled) {
+              try { fbDb.enableNetwork().catch(() => {}); } catch (_) {}
               attachFirestoreListeners();
               if (!state.activeAccount && user.email) {
                 const h = cleanHandle(user.email.split('@')[0]);
@@ -7247,23 +7424,59 @@
         } catch (_) {}
       }
 
+      function canPushOnlineNow() {
+        return !!(state.onlineSyncEnabled && fbDb && fbAuth && fbAuth.currentUser && navigator.onLine);
+      }
+
+      function queuePriceSync(items) {
+        const set = new Set(state.pendingPriceSync || []);
+        (items || []).forEach(p => { if (p && p.id) set.add(p.id); });
+        state.pendingPriceSync = Array.from(set);
+        saveState();
+        updateNetworkStatus();
+      }
+
       function syncBranchesToCloud() {
-        if (!fbDb || !navigator.onLine) return;
-        fbDb.collection('nilarwin_meta').doc('branches').set({
+        if (!canPushOnlineNow()) {
+          state.pendingBranchSync = true;
+          saveState();
+          updateNetworkStatus();
+          return Promise.resolve(false);
+        }
+        return fbDb.collection('nilarwin_meta').doc('branches').set({
           branches: state.branches,
           updatedAt: new Date().toISOString()
-        }).catch(() => {});
+        }).then(() => {
+          state.pendingBranchSync = false;
+          state.lastSyncAt = new Date().toISOString();
+          saveState();
+          updateNetworkStatus();
+          return true;
+        }).catch(() => {
+          state.pendingBranchSync = true;
+          saveState();
+          updateNetworkStatus();
+          return false;
+        });
       }
 
       function publishSellingPricesToCloud(items, silent = false) {
-        if (!fbDb || !navigator.onLine) {
-          if (!silent) showToast('Saved locally (will sync when online)', 'info');
-          return;
+        if (!items || !items.length) return Promise.resolve(false);
+        if (!canPushOnlineNow()) {
+          queuePriceSync(items);
+          if (!silent) {
+            showToast(state.onlineSyncEnabled
+              ? 'Queued offline — will sync when online & signed in'
+              : 'Saved locally (Online Sync is OFF)', 'info');
+          }
+          return Promise.resolve(false);
         }
         const actor = state.activeAccount ? '@' + state.activeAccount.handle : 'Local';
         const branchName = getActiveBranch().name;
         const batch = fbDb.batch();
+        const syncedIds = new Set();
         items.forEach(p => {
+          syncedIds.add(p.id);
           const docId = (p.barcode || p.name || p.id).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
           const ref = fbDb.collection('nilarwin_shared_prices').doc(docId);
           batch.set(ref, {
@@ -7285,24 +7498,75 @@
             updatedAt: new Date().toISOString()
           });
         });
-        batch.commit().then(() => {
+        return batch.commit().then(() => {
+          state.pendingPriceSync = (state.pendingPriceSync || []).filter(id => !syncedIds.has(id));
+          state.lastSyncAt = new Date().toISOString();
+          saveState();
+          updateNetworkStatus();
           if (!silent) showToast(`Shared ${items.length} selling price(s) with all branches`, 'success');
+          return true;
         }).catch(() => {
-          if (!silent) showToast('Could not reach Firestore (check rules/internet)', 'warning');
+          queuePriceSync(items);
+          if (!silent) showToast('Queued offline — could not reach Firestore', 'warning');
+          return false;
         });
       }
 
       function flushPendingOutbox() {
-        if (!fbDb || !navigator.onLine || !(state.pendingOutbox || []).length) return;
+        if (!canPushOnlineNow() || !(state.pendingOutbox || []).length) return Promise.resolve(0);
         const queue = [...state.pendingOutbox];
         state.pendingOutbox = [];
         saveState();
-        queue.forEach(msg => {
-          fbDb.collection('nilarwin_messages').doc(msg.id).set(msg).catch(() => {
-            state.pendingOutbox.push(msg);
-            saveState();
-          });
+        let sent = 0;
+        return Promise.all(queue.map(msg =>
+          fbDb.collection('nilarwin_messages').doc(msg.id).set({ ...msg, queued: false })
+            .then(() => { sent += 1; })
+            .catch(() => {
+              state.pendingOutbox.push(msg);
+            })
+        )).then(() => {
+          if (sent > 0) state.lastSyncAt = new Date().toISOString();
+          saveState();
+          updateNetworkStatus();
+          return sent;
         });
+      }
+
+      async function flushAllPendingSync(showFeedback = false) {
+        if (!canPushOnlineNow()) {
+          if (showFeedback) {
+            if (!state.onlineSyncEnabled) showToast('Turn ON Online Sync first', 'info');
+            else if (!navigator.onLine) showToast('No internet connection — changes stay saved locally', 'info');
+            else showToast('Sign in to your branch account to sync', 'info');
+          }
+          updateNetworkStatus();
+          return;
+        }
+        let syncedItems = 0;
+        if (state.pendingBranchSync) {
+          const ok = await syncBranchesToCloud();
+          if (ok) syncedItems += 1;
+        }
+        const pendingIds = [...(state.pendingPriceSync || [])];
+        if (pendingIds.length > 0) {
+          const toPush = pendingIds
+            .map(id => state.products.find(p => p.id === id))
+            .filter(Boolean);
+          if (toPush.length > 0) {
+            const ok = await publishSellingPricesToCloud(toPush, true);
+            if (ok) syncedItems += toPush.length;
+          } else {
+            state.pendingPriceSync = [];
+          }
+        }
+        const sentMsgs = await flushPendingOutbox();
+        syncedItems += sentMsgs;
+        state.lastSyncAt = new Date().toISOString();
+        saveState();
+        updateNetworkStatus();
+        if (showFeedback) {
+          showToast(syncedItems > 0 ? `Synced ${syncedItems} update(s)` : 'Already up to date', 'success');
+        }
       }
 
       function renderSharedPricesFeed() {
@@ -7441,7 +7705,38 @@
       function bindV18Events() {
         document.getElementById('account-btn')?.addEventListener('click', () => {
           renderAccountModal();
+          updateFbConnBadge(!!(fbAuth && fbAuth.currentUser));
+          updateNetworkStatus();
           document.getElementById('account-modal').classList.remove('hidden');
+        });
+        document.getElementById('network-status-pill')?.addEventListener('click', () => {
+          renderAccountModal();
+          updateFbConnBadge(!!(fbAuth && fbAuth.currentUser));
+          updateNetworkStatus();
+          document.getElementById('account-modal').classList.remove('hidden');
+        });
+        document.getElementById('online-sync-toggle')?.addEventListener('change', (e) => {
+          state.onlineSyncEnabled = !!e.target.checked;
+          saveState();
+          applySyncModeState(true);
+          if (state.onlineSyncEnabled) {
+            showToast(navigator.onLine ? 'Online Sync ON' : 'Online Sync ON (waiting for internet)', 'success');
+          } else {
+            showToast('Offline-First Mode ON — zero background network usage', 'info');
+          }
+        });
+        document.getElementById('sync-now-btn')?.addEventListener('click', async () => {
+          if (!state.onlineSyncEnabled) {
+            state.onlineSyncEnabled = true;
+            saveState();
+          }
+          if (fbDb) {
+            try { await fbDb.enableNetwork(); } catch (_) {}
+          }
+          if (fbAuth && fbAuth.currentUser && navigator.onLine) {
+            attachFirestoreListeners();
+          }
+          await flushAllPendingSync(true);
         });
         document.getElementById('chat-open-account-btn')?.addEventListener('click', () => {
           renderAccountModal();
@@ -7646,17 +7941,19 @@
             text: text || '',
             priceCard: priceCard || null,
             tsNum: Date.now(),
-            queued: !navigator.onLine || !fbDb
+            queued: !canPushOnlineNow()
           };
-          if (fbDb && navigator.onLine) {
+          if (canPushOnlineNow()) {
             fbDb.collection('nilarwin_messages').doc(msg.id).set({ ...msg, queued: false }).catch(() => {
               state.pendingOutbox.push(msg);
               saveState();
+              updateNetworkStatus();
               renderChatView();
             });
           } else {
             state.pendingOutbox.push(msg);
             saveState();
+            updateNetworkStatus();
             renderChatView();
           }
         };
@@ -7707,14 +8004,13 @@
           renderAll();
           showToast(`Applied selling price ${fmtMoney(pVal)} to ${getProdName(match)}`, 'success');
         });
-        window.addEventListener('online', flushPendingOutbox);
+        // online event handled by applySyncModeState above
       }
 
       // Init
       loadState();
       bindV18Events();
-      initFirebaseSync();      // Init
-      loadState();
+      initFirebaseSync();
       bindEvents();
       updateClock();
       setInterval(updateClock, 1000);
@@ -7725,7 +8021,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
       });
     }
   </script>

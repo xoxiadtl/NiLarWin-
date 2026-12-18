@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nilarwin-pos-v22';
+const CACHE_NAME = 'nilarwin-pos-v23';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,7 +16,8 @@ const CDN_ASSETS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
-  'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
+  'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -42,50 +43,65 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Helper: cache-first (stale-while-revalidate) so the app opens instantly offline
+function staleWhileRevalidate(request) {
+  return caches.match(request).then((cached) => {
+    const networkFetch = fetch(request)
+      .then((res) => {
+        if (res && (res.status === 200 || res.type === 'opaque')) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return res;
+      })
+      .catch(() => cached);
+    return cached || networkFetch;
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // Network-first for HTML navigation so GitHub Pages updates load immediately when online
-  if (event.request.mode === 'navigate' || event.request.url.endsWith('/index.html')) {
+  const url = event.request.url;
+
+  // Never intercept live Firestore / Firebase Auth API calls
+  if (
+    url.includes('firestore.googleapis.com') ||
+    url.includes('identitytoolkit.googleapis.com') ||
+    url.includes('securetoken.googleapis.com') ||
+    url.includes('firebaseinstallations.googleapis.com')
+  ) {
+    return;
+  }
+
+  // Offline-first HTML navigation: serve cached shell immediately, refresh silently in background
+  if (event.request.mode === 'navigate' || url.endsWith('/index.html')) {
     event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return res;
-        })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+      caches.match('./index.html').then((cached) => {
+        const bgUpdate = fetch(event.request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put('./index.html', clone.clone());
+                cache.put(event.request, clone);
+              });
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || bgUpdate;
+      })
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) {
-        fetch(event.request)
-          .then((res) => {
-            if (res && (res.status === 200 || res.type === 'opaque')) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, res));
-            }
-          })
-          .catch(() => {});
-        return cached;
+    staleWhileRevalidate(event.request).then((res) => {
+      if (res) return res;
+      if (event.request.mode === 'navigate') {
+        return caches.match('./index.html');
       }
-      return fetch(event.request)
-        .then((res) => {
-          if (res && (res.status === 200 || res.type === 'opaque')) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return res;
-        })
-        .catch(() => {
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-        });
     })
   );
 });
